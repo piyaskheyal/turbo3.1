@@ -7,7 +7,7 @@ SensorArray::SensorArray(byte numPins)
     threshold = new int[sensorpinnumber];
     // filteredVal = new int[sensorpinnumber];
     sensorValue = new int[sensorpinnumber];
-    binaryOutput = new int[sensorpinnumber]; // Initialize binary output array
+    binaryValue = new int[sensorpinnumber]; // Initialize binary output array
 
     byte temp_mux_table[MUX_CHANNELS][4] = {
         { 0, 0, 0, 0 },  //0
@@ -44,7 +44,7 @@ SensorArray::~SensorArray() {
     delete[] position;
     delete[] threshold;
     delete[] sensorValue;
-    delete[] binaryOutput;
+    delete[] binaryValue;
 }
 
 void SensorArray::mux_point(int ch_Addr){
@@ -97,16 +97,17 @@ void SensorArray::read() {
     sum = 0;
     for (byte i = 0; i < sensorpinnumber; i++) {
         mux_point(i);
-        sensorValue[i] = (analogRead(sensorpin) > threshold[i]) ? 1 : 0; // Binary thresholding
-        sensorSum += sensorValue[i] * position[i];
-        sum += sensorValue[i];
+        sensorValue[i] = analogRead(sensorpin);
+        binaryValue[i] = (sensorValue[i] > threshold[i]) ? 1 : 0; // Binary thresholding
+        sensorSum += binaryValue[i] * position[i];
+        sum += binaryValue[i];
     }
     // for debugging
-    for(byte i = 0; i<sensorpinnumber; i++){
-        Serial.print(sensorValue[i]);
-        Serial.print("\t");
-    }
-    Serial.println();
+    // for(byte i = 0; i<sensorpinnumber; i++){
+    //     Serial.print(sensorValue[i]);
+    //     Serial.print("\t");
+    // }
+    // Serial.println();
 }
 
 void SensorArray::begin(int a, int b, int c, int d, byte analog){

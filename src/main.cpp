@@ -47,4 +47,6 @@ void setup() {
 
 void loop() {
     lineFollower.execute();
+    Serial.print("Turn: ");
+    Serial.println(lineFollower.getLastTurn());
 }

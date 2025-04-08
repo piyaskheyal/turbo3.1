@@ -19,7 +19,7 @@ public:
     Config config;
 
     FollowLineFast(SensorArray& sensor, Motor& leftMotor, Motor& rightMotor, const Config& config);
-    
+    char getLastTurn() const;
     void execute();
 
 private:

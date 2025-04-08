@@ -16,7 +16,7 @@ public:
     // Variables
     int* threshold;
     int* sensorValue;                            // Array to store sensor readings
-    int* binaryOutput;                 // Array to store binary output (1 or 0)
+    int* binaryValue;                 // Array to store binary output (1 or 0)
     float avg;                         // Average position
     int sensorSum;                        // Sum of sensor readings
     int sum;                           // Total active sensor count
