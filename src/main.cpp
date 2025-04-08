@@ -109,72 +109,70 @@ void loop() {
 }
 
 void followLinePID() {
-    while (true) {
-        lineSensor.read();
+    lineSensor.read();
 
-        if (lineSensor.sensorSum == 0) {
-            if (turn != 's') {
-                motorL.run(0);
-                motorR.run(0);
-                delay(15);
-                handleLineSearch(turn);
+    if (lineSensor.sensorSum == 0) {
+        if (turn != 's') {
+            motorL.run(0);
+            motorR.run(0);
+            delay(15);
+            handleLineSearch(turn);
 
-                uint32_t startTime = millis();
-                const uint32_t maxSearchTime = 2000;
-                int stableReadCount = 0;
+            uint32_t startTime = millis();
+            const uint32_t maxSearchTime = 2000;
+            int stableReadCount = 0;
 
-                while (stableReadCount < 3) {
-                    lineSensor.read();
-                    if (lineSensor.sensorSum > 0) {
-                        stableReadCount++;
-                        turnAttempts = 0;
-                        turn = 's';
-                        break;
-                    } else {
-                        stableReadCount = 0;
-                    }
-                    if (millis() - startTime > maxSearchTime) break;
+            while (stableReadCount < 3) {
+                lineSensor.read();
+                if (lineSensor.sensorSum > 0) {
+                    stableReadCount++;
+                    turnAttempts = 0;
+                    turn = 's';
+                    break;
+                } else {
+                    stableReadCount = 0;
                 }
+                if (millis() - startTime > maxSearchTime) break;
             }
         }
+    }
 
-        lineSensor.get_position();
-        error = refPosition - lineSensor.avg;
-        PID = (0.2 * PID) + (0.8 * (error * kp + kd * (error - lastError)));
-        lastError = error;
+    lineSensor.get_position();
+    error = refPosition - lineSensor.avg;
+    PID = (0.2 * PID) + (0.8 * (error * kp + kd * (error - lastError)));
+    lastError = error;
 
-        Serial.println(error);
+    Serial.println(error);
 
-        lm_speed = base_speed - PID;
-        rm_speed = base_speed + PID;
+    lm_speed = base_speed - PID;
+    rm_speed = base_speed + PID;
 
-        lm_speed = constrain(lm_speed, -maxSpeed, maxSpeed);
-        rm_speed = constrain(rm_speed, -maxSpeed, maxSpeed);
+    lm_speed = constrain(lm_speed, -maxSpeed, maxSpeed);
+    rm_speed = constrain(rm_speed, -maxSpeed, maxSpeed);
 
-        Serial.print("L: ");
-        Serial.println(lm_speed);
-        Serial.print("R: ");
-        Serial.println(rm_speed);
+    Serial.print("L: ");
+    Serial.println(lm_speed);
+    Serial.print("R: ");
+    Serial.println(rm_speed);
 
-        motorL.run(lm_speed);
-        motorR.run(rm_speed);
+    motorL.run(lm_speed);
+    motorR.run(rm_speed);
 
-        if (error < -2) turn = 'r';
-        if (error > 2) turn = 'l';
+    if (error < -2) turn = 'r';
+    if (error > 2) turn = 'l';
 
+    if (lineSensor.sensorSum == NUM_SENSORS) {
+        delay(20);
         if (lineSensor.sensorSum == NUM_SENSORS) {
-            delay(20);
-            if (lineSensor.sensorSum == NUM_SENSORS) {
-                motorL.run(0);
-                motorR.run(0);
-            }
-        } else if (lineSensor.sensorSum == 0) {
-            delay(20);
-            if (lineSensor.sensorSum == 0) {
-                turn = 'r';
-            } else if (lineSensor.avg == refPosition + .5 || lineSensor.avg == refPosition - .5) {
-                turn = 's';
-            }
+            motorL.run(0);
+            motorR.run(0);
+        }
+    } else if (lineSensor.sensorSum == 0) {
+        delay(20);
+        if (lineSensor.sensorSum == 0) {
+            turn = 'r';
+        } else if (lineSensor.avg == refPosition + .5 || lineSensor.avg == refPosition - .5) {
+            turn = 's';
         }
     }
 }
