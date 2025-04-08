@@ -1,51 +1,41 @@
-#ifndef FOLLOW_LINE_FAST_H
-#define FOLLOW_LINE_FAST_H
+#ifndef FOLLOWLINEFAST_H
+#define FOLLOWLINEFAST_H
 
 #include <Arduino.h>
 #include <SensorArray.h>
-#include <Motor.h>
+#include <Motor.h> // Include Motor.h
 
 class FollowLineFast {
 public:
-    FollowLineFast();
-
-    void begin();
-    void run();
+    // Constructor with motor and sensor pin setup (no motor pins in the constructor)
+    FollowLineFast(int numSensors, int sensorPin, int stdbyPin, int baseSpeed, int maxSpeed);
+    
+    // Method to execute the line-following logic
+    void execute();
 
 private:
-    int searchStep = 3;
-    // Sensor and motor objects
-    SensorArray lineSensor;
-    Motor motorL;
-    Motor motorR;
+    SensorArray lineSensor;    // Sensor array object
+    Motor motorL;              // Left motor object
+    Motor motorR;              // Right motor object
 
-    // Pin configs
-    const uint8_t stdby = 27;
-    const int NUM_SENSORS = 11;
-    const int MUX_PIN_A = 32;
-    const int MUX_PIN_B = 33;
-    const int MUX_PIN_C = 17;
-    const int MUX_PIN_D = 23;
-    const int SENSOR_ANALOG_PIN = 4;
+    int base_speed;            // Base speed of the motors
+    int maxSpeed;              // Maximum speed for the motors
+    char turn;                 // Direction the robot is turning
+    int turnAttempts;          // Number of turn attempts
+    const int maxTurnAttempts = 3; // Maximum allowed turn attempts
 
-    // PID parameters
-    int maxSpeed = 150;
+    float refPosition = 6;     // Reference position for PID control
+    float error, lastError, PID;  // PID variables
+
+    int lm_speed, rm_speed;   // Left and right motor speeds
+
+    // PID tuning parameters
     float kp = 45, kd = 500, ki = 0;
-    int base_speed = 150;
-    float refPosition = 6, error, lastError, PID;
 
-    // Turning state
-    char turn = 's';
-    uint8_t turnSpeed = 125;
-    int16_t rm_speed, lm_speed;
-    int turnAttempts = 0;
-    const int maxTurnAttempts = 3;
-    const uint8_t initialTsp = 125;
-    const uint8_t minTsp = 75;
+    // Method to follow the line using PID control
+    void followLinePID();
 
-    // Sensor calibration time
-    const uint16_t SENSOR_CALIBRATION_TIME = 2000;
-
+    // Method to handle line searching when the sensor loses track
     void handleLineSearch(char currentTurn);
 };
 

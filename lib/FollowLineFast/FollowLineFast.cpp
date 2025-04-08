@@ -1,49 +1,60 @@
 #include "FollowLineFast.h"
 
-FollowLineFast::FollowLineFast()
-: lineSensor(NUM_SENSORS), motorL(0, 8, 5000), motorR(1, 8, 5000) {}
+// Define motor pins (fixed for your setup)
+#define MOTOR_L_PIN1 13
+#define MOTOR_L_PIN2 14
+#define MOTOR_L_PWM  25
+#define MOTOR_R_PIN1 19
+#define MOTOR_R_PIN2 16
+#define MOTOR_R_PWM  18
 
-void FollowLineFast::begin() {
-    Serial.begin(115200);
-    delay(1000);
+// Constructor to initialize sensor and motors
+FollowLineFast::FollowLineFast(int numSensors, int sensorPin, int stdbyPin, int baseSpeed, int maxSpeed)
+    : lineSensor(numSensors), base_speed(baseSpeed), maxSpeed(maxSpeed), turn('s'), turnAttempts(0),
+      motorL(MOTOR_L_PIN1, MOTOR_L_PIN2, MOTOR_L_PWM), motorR(MOTOR_R_PIN1, MOTOR_R_PIN2, MOTOR_R_PWM) {
 
-    lineSensor.begin(MUX_PIN_A, MUX_PIN_B, MUX_PIN_C, MUX_PIN_D, SENSOR_ANALOG_PIN);
+    // Initialize sensor and motor configurations
+    lineSensor.begin(MUX_PIN_A, MUX_PIN_B, MUX_PIN_C, MUX_PIN_D, sensorPin);
 
-    Serial.println("Calibrating sensors...");
-    lineSensor.calibrate(SENSOR_CALIBRATION_TIME);
-    Serial.println("Calibration complete.\n");
+    pinMode(stdbyPin, OUTPUT);
+    digitalWrite(stdbyPin, HIGH);
 
-    pinMode(stdby, OUTPUT);
-    digitalWrite(stdby, HIGH);
-
-    motorL.begin(13, 14, 25);
-    motorR.begin(19, 16, 18);
+    motorL.begin();
+    motorR.begin();
 }
 
-void FollowLineFast::run() {
+// Method to execute the line-following logic
+void FollowLineFast::execute() {
+    followLinePID();
+}
+
+// Method to follow the line using PID control
+void FollowLineFast::followLinePID() {
     lineSensor.read();
 
-    if (lineSensor.sensorSum == 0 && turn != 's') {
-        motorL.run(0);
-        motorR.run(0);
-        delay(15);
-        handleLineSearch(turn);
+    if (lineSensor.sensorSum == 0) {
+        if (turn != 's') {
+            motorL.run(0);
+            motorR.run(0);
+            delay(15);
+            handleLineSearch(turn);
 
-        uint32_t startTime = millis();
-        const uint32_t maxSearchTime = 2000;
-        int stableReadCount = 0;
+            uint32_t startTime = millis();
+            const uint32_t maxSearchTime = 2000;
+            int stableReadCount = 0;
 
-        while (stableReadCount < 3) {
-            lineSensor.read();
-            if (lineSensor.sensorSum > 0) {
-                stableReadCount++;
-                turnAttempts = 0;
-                turn = 's';
-                break;
-            } else {
-                stableReadCount = 0;
+            while (stableReadCount < 3) {
+                lineSensor.read();
+                if (lineSensor.sensorSum > 0) {
+                    stableReadCount++;
+                    turnAttempts = 0;
+                    turn = 's';
+                    break;
+                } else {
+                    stableReadCount = 0;
+                }
+                if (millis() - startTime > maxSearchTime) break;
             }
-            if (millis() - startTime > maxSearchTime) break;
         }
     }
 
@@ -52,17 +63,24 @@ void FollowLineFast::run() {
     PID = (0.2 * PID) + (0.8 * (error * kp + kd * (error - lastError)));
     lastError = error;
 
+    Serial.println(error);
+
     lm_speed = base_speed - PID;
     rm_speed = base_speed + PID;
 
     lm_speed = constrain(lm_speed, -maxSpeed, maxSpeed);
     rm_speed = constrain(rm_speed, -maxSpeed, maxSpeed);
 
+    Serial.print("L: ");
+    Serial.println(lm_speed);
+    Serial.print("R: ");
+    Serial.println(rm_speed);
+
     motorL.run(lm_speed);
     motorR.run(rm_speed);
 
     if (error < -2) turn = 'r';
-    if (error > 2)  turn = 'l';
+    if (error > 2) turn = 'l';
 
     if (lineSensor.sensorSum == NUM_SENSORS) {
         delay(20);
@@ -80,11 +98,12 @@ void FollowLineFast::run() {
     }
 }
 
+// Method to handle line searching when the sensor loses track
 void FollowLineFast::handleLineSearch(char currentTurn) {
     turnAttempts++;
 
-    turnSpeed = initialTsp - (turnAttempts * searchStep);
-    if (turnSpeed < minTsp) turnSpeed = minTsp;
+    uint8_t turnSpeed = 125 - (turnAttempts * 15);
+    if (turnSpeed < 75) turnSpeed = 75;
 
     if (turnAttempts >= maxTurnAttempts) {
         motorL.run(150);
