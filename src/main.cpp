@@ -55,19 +55,19 @@ Motor motorR(1, RESOLUSION, FREQUENCY);  // Motor B
 ==============================================================================================
 */
 
-int maxSpeed = 175;
-int kp = 30, kd = 100, ki = 0;
+int maxSpeed = 150;
+int kp = 50, kd = 400, ki = 0;
 int base_speed = 150;
 
 float refPosition = 6, error, lastError, PID;
 char turn = 's';
-uint8_t turnSpeed = 150;
+uint8_t turnSpeed = 125;
 int16_t rm_speed, lm_speed;
 
 int turnAttempts = 0;
 const int maxTurnAttempts = 3;
-const uint8_t initialTsp = 150;
-const uint8_t minTsp = 100;
+const uint8_t initialTsp = 125;
+const uint8_t minTsp = 75;
 const uint8_t searchStep = 15;
 
 /*
@@ -116,7 +116,7 @@ void followLinePID() {
             if (turn != 's') {
                 motorL.run(0);
                 motorR.run(0);
-                delay(200);
+                delay(15);
                 handleLineSearch(turn);
 
                 uint32_t startTime = millis();
@@ -159,8 +159,8 @@ void followLinePID() {
         motorL.run(lm_speed);
         motorR.run(rm_speed);
 
-        if (error < -1) turn = 'r';
-        if (error > 1) turn = 'l';
+        if (error < -2) turn = 'r';
+        if (error > 2) turn = 'l';
 
         if (lineSensor.sensorSum == NUM_SENSORS) {
             delay(20);
