@@ -56,7 +56,7 @@ Motor motorR(1, RESOLUSION, FREQUENCY);  // Motor B
 */
 
 int maxSpeed = 150;
-int kp = 50, kd = 400, ki = 0;
+float kp = 45, kd = 500, ki = 0;
 int base_speed = 150;
 
 float refPosition = 6, error, lastError, PID;
