@@ -1,123 +1,108 @@
 #include "FollowLineFast.h"
+#include <Arduino.h>
 
-// Define motor pins (fixed for your setup)
-#define MOTOR_L_PIN1 13
-#define MOTOR_L_PIN2 14
-#define MOTOR_L_PWM  25
-#define MOTOR_R_PIN1 19
-#define MOTOR_R_PIN2 16
-#define MOTOR_R_PWM  18
+FollowLineFast::FollowLineFast(SensorArray& sensor, Motor& leftMotor, Motor& rightMotor, const Config& config)
+    : sensor(sensor),
+      leftMotor(leftMotor),
+      rightMotor(rightMotor),
+      config(config) {}
 
-// Constructor to initialize sensor and motors
-FollowLineFast::FollowLineFast(int numSensors, int sensorPin, int stdbyPin, int baseSpeed, int maxSpeed)
-    : lineSensor(numSensors), base_speed(baseSpeed), maxSpeed(maxSpeed), turn('s'), turnAttempts(0),
-      motorL(MOTOR_L_PIN1, MOTOR_L_PIN2, MOTOR_L_PWM), motorR(MOTOR_R_PIN1, MOTOR_R_PIN2, MOTOR_R_PWM) {
-
-    // Initialize sensor and motor configurations
-    lineSensor.begin(MUX_PIN_A, MUX_PIN_B, MUX_PIN_C, MUX_PIN_D, sensorPin);
-
-    pinMode(stdbyPin, OUTPUT);
-    digitalWrite(stdbyPin, HIGH);
-
-    motorL.begin();
-    motorR.begin();
-}
-
-// Method to execute the line-following logic
 void FollowLineFast::execute() {
     followLinePID();
 }
 
-// Method to follow the line using PID control
+bool FollowLineFast::isApproximatelyEqual(float a, float b) const {
+    return fabs(a - b) <= config.positionTolerance;
+}
+
 void FollowLineFast::followLinePID() {
-    lineSensor.read();
+    sensor.read();
 
-    if (lineSensor.sensorSum == 0) {
-        if (turn != 's') {
-            motorL.run(0);
-            motorR.run(0);
-            delay(15);
-            handleLineSearch(turn);
+    // Handle line loss detection and recovery
+    if (sensor.sensorSum == 0 && currentTurn != 's') {
+        leftMotor.run(0);
+        rightMotor.run(0);
+        delay(15); // Brief pause before recovery
+        handleLineSearch(currentTurn);
 
-            uint32_t startTime = millis();
-            const uint32_t maxSearchTime = 2000;
-            int stableReadCount = 0;
+        uint32_t startTime = millis();
+        constexpr uint32_t maxSearchTime = 2000;
+        uint8_t stableReadCount = 0;
 
-            while (stableReadCount < 3) {
-                lineSensor.read();
-                if (lineSensor.sensorSum > 0) {
-                    stableReadCount++;
+        // Search for line with timeout
+        while (stableReadCount < 3 && (millis() - startTime < maxSearchTime)) {
+            sensor.read();
+            if (sensor.sensorSum > 0) {
+                if (++stableReadCount >= 3) {
                     turnAttempts = 0;
-                    turn = 's';
-                    break;
-                } else {
-                    stableReadCount = 0;
+                    currentTurn = 's';
                 }
-                if (millis() - startTime > maxSearchTime) break;
+            } else {
+                stableReadCount = 0;
             }
         }
     }
 
-    lineSensor.get_position();
-    error = refPosition - lineSensor.avg;
-    PID = (0.2 * PID) + (0.8 * (error * kp + kd * (error - lastError)));
+    // Calculate PID values
+    sensor.get_position();
+    error = config.refPosition - sensor.avg;
+    PID = (pidSmoothingFactor * PID) + 
+         ((1 - pidSmoothingFactor) * (error * config.kp + config.kd * (error - lastError)));
     lastError = error;
 
-    Serial.println(error);
+    // Calculate motor speeds
+    int16_t lm_speed = config.baseSpeed - PID;
+    int16_t rm_speed = config.baseSpeed + PID;
 
-    lm_speed = base_speed - PID;
-    rm_speed = base_speed + PID;
+    // Constrain speeds to safe limits
+    lm_speed = constrain(lm_speed, -config.maxSpeed, config.maxSpeed);
+    rm_speed = constrain(rm_speed, -config.maxSpeed, config.maxSpeed);
 
-    lm_speed = constrain(lm_speed, -maxSpeed, maxSpeed);
-    rm_speed = constrain(rm_speed, -maxSpeed, maxSpeed);
+    // Apply motor speeds
+    leftMotor.run(lm_speed);
+    rightMotor.run(rm_speed);
 
-    Serial.print("L: ");
-    Serial.println(lm_speed);
-    Serial.print("R: ");
-    Serial.println(rm_speed);
+    // Update turn direction based on error
+    currentTurn = (error < -2) ? 'r' : (error > 2) ? 'l' : 's';
 
-    motorL.run(lm_speed);
-    motorR.run(rm_speed);
-
-    if (error < -2) turn = 'r';
-    if (error > 2) turn = 'l';
-
-    if (lineSensor.sensorSum == NUM_SENSORS) {
-        delay(20);
-        if (lineSensor.sensorSum == NUM_SENSORS) {
-            motorL.run(0);
-            motorR.run(0);
+    // Handle special sensor cases
+    if (sensor.sensorSum == sensor.sensorpinnumber) {
+        delay(20); // Confirm full line detection
+        if (sensor.sensorSum == sensor.sensorpinnumber) {
+            leftMotor.run(0);
+            rightMotor.run(0);
         }
-    } else if (lineSensor.sensorSum == 0) {
-        delay(20);
-        if (lineSensor.sensorSum == 0) {
-            turn = 'r';
-        } else if (lineSensor.avg == refPosition + .5 || lineSensor.avg == refPosition - .5) {
-            turn = 's';
+    } else if (sensor.sensorSum == 0) {
+        delay(20); // Confirm line loss
+        if (sensor.sensorSum == 0) {
+            currentTurn = 'r'; // Default right turn if line lost
+        } else if (isApproximatelyEqual(sensor.avg, config.refPosition)) {
+            currentTurn = 's';
         }
     }
 }
 
-// Method to handle line searching when the sensor loses track
 void FollowLineFast::handleLineSearch(char currentTurn) {
-    turnAttempts++;
+    turnAttempts = (turnAttempts < maxTurnAttempts) ? turnAttempts + 1 : maxTurnAttempts;
 
-    uint8_t turnSpeed = 125 - (turnAttempts * 15);
-    if (turnSpeed < 75) turnSpeed = 75;
+    uint8_t turnSpeed = initialTsp - (turnAttempts * searchStep);
+    turnSpeed = (turnSpeed < minTsp) ? minTsp : turnSpeed;
 
     if (turnAttempts >= maxTurnAttempts) {
-        motorL.run(150);
-        motorR.run(150);
+        // Forward recovery move
+        leftMotor.run(config.recoverySpeed);
+        rightMotor.run(config.recoverySpeed);
         delay(300);
         turnAttempts = 0;
         return;
     }
 
+    // Execute turn with bias
     if (currentTurn == 'r') {
-        motorL.run(turnSpeed);
-        motorR.run(-turnSpeed * 0.7);
+        leftMotor.run(turnSpeed);
+        rightMotor.run(-turnSpeed * turnBias);
     } else if (currentTurn == 'l') {
-        motorL.run(-turnSpeed * 0.7);
-        motorR.run(turnSpeed);
+        leftMotor.run(-turnSpeed * turnBias);
+        rightMotor.run(turnSpeed);
     }
 }

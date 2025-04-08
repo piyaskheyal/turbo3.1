@@ -1,42 +1,48 @@
-#ifndef FOLLOWLINEFAST_H
-#define FOLLOWLINEFAST_H
+#pragma once
 
-#include <Arduino.h>
 #include <SensorArray.h>
-#include <Motor.h> // Include Motor.h
+#include <Motor.h>
 
 class FollowLineFast {
 public:
-    // Constructor with motor and sensor pin setup (no motor pins in the constructor)
-    FollowLineFast(int numSensors, int sensorPin, int stdbyPin, int baseSpeed, int maxSpeed);
+    struct Config {
+        int kp;          // Proportional gain
+        int kd;          // Derivative gain
+        int ki;          // Integral gain
+        int baseSpeed;     // Base movement speed
+        int maxSpeed;      // Maximum allowed speed
+        float refPosition; // Reference position
+        float positionTolerance; // Position tolerance
+        uint8_t recoverySpeed;   // Recovery speed
+    };
+
+    Config config;
+
+    FollowLineFast(SensorArray& sensor, Motor& leftMotor, Motor& rightMotor, const Config& config);
     
-    // Method to execute the line-following logic
     void execute();
 
 private:
-    SensorArray lineSensor;    // Sensor array object
-    Motor motorL;              // Left motor object
-    Motor motorR;              // Right motor object
-
-    int base_speed;            // Base speed of the motors
-    int maxSpeed;              // Maximum speed for the motors
-    char turn;                 // Direction the robot is turning
-    int turnAttempts;          // Number of turn attempts
-    const int maxTurnAttempts = 3; // Maximum allowed turn attempts
-
-    float refPosition = 6;     // Reference position for PID control
-    float error, lastError, PID;  // PID variables
-
-    int lm_speed, rm_speed;   // Left and right motor speeds
-
-    // PID tuning parameters
-    float kp = 45, kd = 500, ki = 0;
-
-    // Method to follow the line using PID control
     void followLinePID();
-
-    // Method to handle line searching when the sensor loses track
     void handleLineSearch(char currentTurn);
-};
+    bool isApproximatelyEqual(float a, float b) const;
 
-#endif
+    SensorArray& sensor;
+    Motor& leftMotor;
+    Motor& rightMotor;
+    
+    // Runtime state
+    float error = 0;
+    float lastError = 0;
+    float PID = 0;
+    char currentTurn = 's';
+    int turnAttempts = 0;
+    
+    // Constants
+    static constexpr int maxTurnAttempts = 3;
+    static constexpr uint8_t initialTsp = 125;
+    static constexpr uint8_t minTsp = 75;
+    static constexpr uint8_t searchStep = 15;
+    static constexpr float pidSmoothingFactor = 0.2f;
+    static constexpr float turnBias = 0.7f; // 70% speed differential for turns
+};

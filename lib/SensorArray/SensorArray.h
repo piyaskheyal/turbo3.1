@@ -20,6 +20,7 @@ public:
     float avg;                         // Average position
     int sensorSum;                        // Sum of sensor readings
     int sum;                           // Total active sensor count
+    byte sensorpinnumber;              // Number of sensors
 
     SensorArray(byte numPins);         // Constructor to initialize the array size
     ~SensorArray();                    // Destructor to free dynamically allocated memory
@@ -30,7 +31,6 @@ public:
     void begin(int a, int b, int c, int d, byte analog); // To set the pin for D C B A and Analog pin
 
 private:
-    byte sensorpinnumber;              // Number of sensors
     byte sensorpin;                   // analog sensor pins
     int* position;                     // Array of positions for each sensor
     //int* threshold;                    // Threshold values for each sensor
