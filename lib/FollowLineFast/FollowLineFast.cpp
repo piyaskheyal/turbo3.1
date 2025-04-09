@@ -23,23 +23,16 @@ void FollowLineFast::followLinePID() {
     sensor.read();
 
     // Handle line loss detection and recovery
-    if (sensor.sensorSum == 0 && currentTurn != 's') {
+    if (sensor.sensorSum == 0) {
         leftMotor.run(0);
         rightMotor.run(0);
         delay(15); // Brief pause before recovery
-        handleLineSearch(currentTurn);
-
-        uint32_t startTime = millis();
-        constexpr uint32_t maxSearchTime = 2000;
-
-        // Search for line with timeout
-        while ((millis() - startTime) < maxSearchTime) {
-            sensor.read();
-            if (sensor.sensorSum > 0) {
-                turnAttempts = 0;
-                currentTurn = 's';
-                break;
-            }
+        if(currentTurn != 's'){
+            takeTurn(currentTurn);
+            searchForLine(2000);
+        }else{
+            takeTurn('l');
+            searchForLine(2000);
         }
     }
 
@@ -62,23 +55,30 @@ void FollowLineFast::followLinePID() {
     leftMotor.run(lm_speed);
     rightMotor.run(rm_speed);
 
-    // Update turn direction based on error
-    if((sensor.binaryValue[9] == 1 || sensor.binaryValue[10] == 1) && (sensor.binaryValue[0] == 0 || sensor.binaryValue[1] == 0))
-        currentTurn = 'r';
-    else if((sensor.binaryValue[0] == 1 || sensor.binaryValue[1] == 1) && (sensor.binaryValue[9] == 0 || sensor.binaryValue[10] == 0))
-        currentTurn = 'l';
 
-    // Handle special sensor case (full black line)
-    if (sensor.sensorSum == sensor.sensorpinnumber) {
-        delay(20);
-        if (sensor.sensorSum == sensor.sensorpinnumber) {
-            leftMotor.run(0);
-            rightMotor.run(0);
-        }
+    bool rightTurn = (sensor.binaryValue[9] == 1 || sensor.binaryValue[10] == 1) && (sensor.binaryValue[0] == 0 || sensor.binaryValue[1] == 0);
+    bool leftTurn = (sensor.binaryValue[0] == 1 || sensor.binaryValue[1] == 1) && (sensor.binaryValue[9] == 0 || sensor.binaryValue[10] == 0);
+    bool intersection = ((sensor.binaryValue[9] == 1 || sensor.binaryValue[10] == 1) && (sensor.binaryValue[0] == 1 || sensor.binaryValue[1] == 1));
+    // Update turn direction based on error
+    if(rightTurn) currentTurn = 'r';
+    else if(leftTurn || intersection) currentTurn = 'l';
+
+    if(currentTurn == 'l'){
+        takeTurn(currentTurn);
+        searchForLine(2000);
     }
+
+    // // Handle special sensor case (full black line)
+    // if (sensor.sensorSum == sensor.sensorpinnumber) {
+    //     delay(100);
+    //     if (sensor.sensorSum == sensor.sensorpinnumber) {
+    //         leftMotor.run(0);
+    //         rightMotor.run(0);
+    //     }
+    // }
 }
 
-void FollowLineFast::handleLineSearch(char currentTurn) {
+void FollowLineFast::takeTurn(char currentTurn) {
     if (currentTurn == 'r') {
         leftMotor.run(turnSpeed);
         rightMotor.run(-turnSpeed * turnBias);
@@ -86,4 +86,16 @@ void FollowLineFast::handleLineSearch(char currentTurn) {
         leftMotor.run(-turnSpeed * turnBias);
         rightMotor.run(turnSpeed);
     }
+}
+
+bool FollowLineFast::searchForLine(uint32_t timeout) {
+    uint32_t startTime = millis();
+    while ((millis() - startTime) < timeout) {
+        sensor.get_position();
+        if (sensor.avg > 4 && sensor.avg < 8) {
+            currentTurn = 's';
+            return true;
+        }
+    }
+    return false;
 }

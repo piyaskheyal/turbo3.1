@@ -24,8 +24,9 @@ public:
 
 private:
     void followLinePID();
-    void handleLineSearch(char currentTurn);
+    void takeTurn(char currentTurn);
     bool isApproximatelyEqual(float a, float b) const;
+    bool searchForLine(uint32_t timeout);
 
     SensorArray& sensor;
     Motor& leftMotor;
@@ -36,7 +37,7 @@ private:
     float lastError = 0;
     float PID = 0;
     char currentTurn = 's';
-    uint8_t turnSpeed = 100;
+    uint8_t turnSpeed = 75;
 
     int turnAttempts = 0;
     static constexpr int maxTurnAttempts = 3;
