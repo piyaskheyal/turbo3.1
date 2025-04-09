@@ -104,10 +104,11 @@ void SensorArray::read() {
     }
     // for debugging
     // for(byte i = 0; i<sensorpinnumber; i++){
-    //     Serial.print(sensorValue[i]);
+    //     Serial.print(binaryValue[i]);
     //     Serial.print("\t");
     // }
     // Serial.println();
+    // delay(200);
 }
 
 void SensorArray::begin(int a, int b, int c, int d, byte analog){

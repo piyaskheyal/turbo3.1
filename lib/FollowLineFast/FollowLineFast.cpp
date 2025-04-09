@@ -67,8 +67,8 @@ void FollowLineFast::followLinePID() {
     rightMotor.run(rm_speed);
 
     // Update turn direction based on error
-    if((sensor.binaryValue[7] == 1 || sensor.binaryValue[8] == 1 || sensor.binaryValue[9] == 1 || sensor.binaryValue[10] == 1) && (sensor.binaryValue[0] == 0 || sensor.binaryValue[1] == 0 || sensor.binaryValue[2] == 0 || sensor.binaryValue[3] == 0)) currentTurn = 'r';
-    else if((sensor.binaryValue[0] == 1 || sensor.binaryValue[1] == 1 || sensor.binaryValue[2] == 1 || sensor.binaryValue[3] == 1) && (sensor.binaryValue[7] == 0 || sensor.binaryValue[8] == 0 || sensor.binaryValue[9] == 0 || sensor.binaryValue[10] == 0)) currentTurn = 'l';
+    if((sensor.binaryValue[9] == 1 || sensor.binaryValue[10] == 1) && (sensor.binaryValue[0] == 0 || sensor.binaryValue[1] == 0)) currentTurn = 'r';
+    else if((sensor.binaryValue[0] == 1 || sensor.binaryValue[1] == 1) && (sensor.binaryValue[9] == 0 || sensor.binaryValue[10] == 0)) currentTurn = 'l';
     // currentTurn = (error < -4) ? 'r' : (error > 4) ? 'l' : 's';
 
     // Handle special sensor cases
@@ -77,13 +77,6 @@ void FollowLineFast::followLinePID() {
         if (sensor.sensorSum == sensor.sensorpinnumber) {
             leftMotor.run(0);
             rightMotor.run(0);
-        }
-    } else if (sensor.sensorSum == 0) {
-        delay(20); // Confirm line loss
-        if (sensor.sensorSum == 0) {
-            currentTurn = 'l'; // Default right turn if line lost
-        } else if (isApproximatelyEqual(sensor.avg, config.refPosition)) {
-            currentTurn = 's';
         }
     }
 }
