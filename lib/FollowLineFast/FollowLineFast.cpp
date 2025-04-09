@@ -92,7 +92,7 @@ bool FollowLineFast::searchForLine(uint32_t timeout) {
     uint32_t startTime = millis();
     while ((millis() - startTime) < timeout) {
         sensor.get_position();
-        if (sensor.avg > 4 && sensor.avg < 8) {
+        if (sensor.avg > 2 && sensor.avg < 10) {
             currentTurn = 's';
             return true;
         }

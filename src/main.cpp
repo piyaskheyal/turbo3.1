@@ -17,10 +17,9 @@ FollowLineFast::Config config = {
     500,  // kd
     0,    // ki
     150,    // baseSpeed
-    150,    // maxSpeed
+    175,    // maxSpeed
     6.0,    // refPosition
     0.6,    // positionTolerance
-    150     // recoverySpeed
 };
 
 FollowLineFast lineFollower(lineSensor, motorL, motorR, config);

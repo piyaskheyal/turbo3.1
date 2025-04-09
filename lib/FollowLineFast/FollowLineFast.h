@@ -13,7 +13,6 @@ public:
         int maxSpeed;      // Maximum allowed speed
         float refPosition; // Reference position
         float positionTolerance; // Position tolerance
-        uint8_t recoverySpeed;   // Recovery speed
     };
 
     Config config;
@@ -37,7 +36,7 @@ private:
     float lastError = 0;
     float PID = 0;
     char currentTurn = 's';
-    uint8_t turnSpeed = 75;
+    uint8_t turnSpeed = 125;
 
     int turnAttempts = 0;
     static constexpr int maxTurnAttempts = 3;
