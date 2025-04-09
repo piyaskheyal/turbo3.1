@@ -36,13 +36,10 @@ private:
     float lastError = 0;
     float PID = 0;
     char currentTurn = 's';
+    uint8_t turnSpeed = 100;
+
     int turnAttempts = 0;
-    
-    // Constants
     static constexpr int maxTurnAttempts = 3;
-    static constexpr uint8_t initialTsp = 125;
-    static constexpr uint8_t minTsp = 75;
-    static constexpr uint8_t searchStep = 15;
     static constexpr float pidSmoothingFactor = 0.2f;
     static constexpr float turnBias = 0.7f; // 70% speed differential for turns
 };

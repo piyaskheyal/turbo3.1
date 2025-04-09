@@ -31,18 +31,14 @@ void FollowLineFast::followLinePID() {
 
         uint32_t startTime = millis();
         constexpr uint32_t maxSearchTime = 2000;
-        uint8_t stableReadCount = 0;
 
         // Search for line with timeout
-        while (stableReadCount < 3 && (millis() - startTime < maxSearchTime)) {
+        while ((millis() - startTime) < maxSearchTime) {
             sensor.read();
             if (sensor.sensorSum > 0) {
-                if (++stableReadCount >= 3) {
-                    turnAttempts = 0;
-                    currentTurn = 's';
-                }
-            } else {
-                stableReadCount = 0;
+                turnAttempts = 0;
+                currentTurn = 's';
+                break;
             }
         }
     }
@@ -67,13 +63,14 @@ void FollowLineFast::followLinePID() {
     rightMotor.run(rm_speed);
 
     // Update turn direction based on error
-    if((sensor.binaryValue[9] == 1 || sensor.binaryValue[10] == 1) && (sensor.binaryValue[0] == 0 || sensor.binaryValue[1] == 0)) currentTurn = 'r';
-    else if((sensor.binaryValue[0] == 1 || sensor.binaryValue[1] == 1) && (sensor.binaryValue[9] == 0 || sensor.binaryValue[10] == 0)) currentTurn = 'l';
-    // currentTurn = (error < -4) ? 'r' : (error > 4) ? 'l' : 's';
+    if((sensor.binaryValue[9] == 1 || sensor.binaryValue[10] == 1) && (sensor.binaryValue[0] == 0 || sensor.binaryValue[1] == 0))
+        currentTurn = 'r';
+    else if((sensor.binaryValue[0] == 1 || sensor.binaryValue[1] == 1) && (sensor.binaryValue[9] == 0 || sensor.binaryValue[10] == 0))
+        currentTurn = 'l';
 
-    // Handle special sensor cases
+    // Handle special sensor case (full black line)
     if (sensor.sensorSum == sensor.sensorpinnumber) {
-        delay(20); // Confirm full line detection
+        delay(20);
         if (sensor.sensorSum == sensor.sensorpinnumber) {
             leftMotor.run(0);
             rightMotor.run(0);
@@ -82,21 +79,6 @@ void FollowLineFast::followLinePID() {
 }
 
 void FollowLineFast::handleLineSearch(char currentTurn) {
-    turnAttempts = (turnAttempts < maxTurnAttempts) ? turnAttempts + 1 : maxTurnAttempts;
-
-    uint8_t turnSpeed = initialTsp - (turnAttempts * searchStep);
-    turnSpeed = (turnSpeed < minTsp) ? minTsp : turnSpeed;
-
-    if (turnAttempts >= maxTurnAttempts) {
-        // Forward recovery move
-        leftMotor.run(config.recoverySpeed);
-        rightMotor.run(config.recoverySpeed);
-        delay(300);
-        turnAttempts = 0;
-        return;
-    }
-
-    // Execute turn with bias
     if (currentTurn == 'r') {
         leftMotor.run(turnSpeed);
         rightMotor.run(-turnSpeed * turnBias);
