@@ -69,8 +69,8 @@ void followLineExit();
 // Sensro Calibration menu button
 void calibrateSensorActn();
 void calibrateSensorLoop();
-void calibrateSensorEnter(); // Optional
-void calibrateSensorExit(); // Optional
+void calibrateSensorEnter();
+void calibrateSensorExit();
 
 /*------------------------------------------------------------------------------------------*/
 
