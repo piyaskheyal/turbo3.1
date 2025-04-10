@@ -4,43 +4,68 @@
 #include <Motor.h>
 
 class FollowLineFast {
-public:
-    struct Config {
-        int kp;          // Proportional gain
-        int kd;          // Derivative gain
-        int ki;          // Integral gain
-        int baseSpeed;     // Base movement speed
-        int maxSpeed;      // Maximum allowed speed
-        float refPosition; // Reference position
-        float positionTolerance; // Position tolerance
-    };
+    public:
+        struct Config {
+            int kp;
+            int kd;
+            int ki;
+            int baseSpeed;
+            int maxSpeed;
+            float refPosition;
+            float positionTolerance = 0.5f;
 
-    Config config;
-
-    FollowLineFast(SensorArray& sensor, Motor& leftMotor, Motor& rightMotor, const Config& config);
-    char getLastTurn() const;
-    void execute();
-
-private:
-    void followLinePID();
-    void takeTurn(char currentTurn);
-    bool isApproximatelyEqual(float a, float b) const;
-    bool searchForLine(uint32_t timeout);
-    bool searchForLeftLine(uint32_t timeout);
-
-    SensorArray& sensor;
-    Motor& leftMotor;
-    Motor& rightMotor;
+            // Constructor
+        Config(int kp, int kd, int ki, int baseSpeed, int maxSpeed, float refPosition, float positionTolerance)
+        : kp(kp), kd(kd), ki(ki), baseSpeed(baseSpeed), maxSpeed(maxSpeed), refPosition(refPosition), positionTolerance(positionTolerance) {}
+        };
     
-    // Runtime state
-    float error = 0;
-    float lastError = 0;
-    float PID = 0;
-    char currentTurn = 's';
-    uint8_t turnSpeed = 125;
-
-    int turnAttempts = 0;
-    static constexpr int maxTurnAttempts = 3;
-    static constexpr float pidSmoothingFactor = 0.2f;
-    static constexpr float turnBias = 0.7f; // 70% speed differential for turns
-};
+        Config config;
+    
+        FollowLineFast(SensorArray& sensor, Motor& leftMotor, Motor& rightMotor, const Config& config);
+        char getLastTurn() const;
+        void execute();
+    
+    private:
+        enum State {
+            FOLLOWING,
+            TURNING,
+            SEARCHING_LINE,
+            SEARCHING_LEFT_LINE,
+            STOPPED
+        };
+    
+        void followLinePID();
+        void takeTurn(char direction);
+        void updateTurnSpeed();
+        bool isApproximatelyEqual(float a, float b) const;
+        bool searchForLine(uint32_t timeout);
+        bool searchForLeftLine(uint32_t timeout);
+        void nonBlockingDelay(uint32_t delayTime);
+    
+        // 👇 Add these missing declarations
+        void handleFollowing();
+        void handleTurning();
+        void handleSearchingLine();
+        void handleSearchingLeftLine();
+    
+        SensorArray& sensor;
+        Motor& leftMotor;
+        Motor& rightMotor;
+        
+        State currentState = FOLLOWING;
+        uint32_t stateStartTime = 0;
+        float error = 0;
+        float lastError = 0;
+        float PID = 0;
+        char currentTurn = 's';
+        uint8_t turnSpeed = 125;
+        int turnAttempts = 0;
+    
+        static constexpr int maxTurnAttempts = 3;
+        static constexpr float pidSmoothingFactor = 0.2f;
+        static constexpr float turnBias = 0.7f;
+        static constexpr uint8_t initialTurnSpeed = 125;
+        static constexpr uint8_t minTurnSpeed = 75;
+        static constexpr uint8_t speedStep = 15;
+    };
+    

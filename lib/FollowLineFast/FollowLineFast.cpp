@@ -8,6 +8,7 @@ FollowLineFast::FollowLineFast(SensorArray& sensor, Motor& leftMotor, Motor& rig
       config(config) {}
 
 void FollowLineFast::execute() {
+    if(currentState == STOPPED) return;
     followLinePID();
 }
 
@@ -22,84 +23,131 @@ char FollowLineFast::getLastTurn() const {
 void FollowLineFast::followLinePID() {
     sensor.read();
 
-    // Handle line loss detection and recovery
-    if (sensor.sensorSum == 0) {
+    // Handle line loss
+    if (sensor.sensorSum == 0 && currentState == FOLLOWING) {
         leftMotor.run(0);
         rightMotor.run(0);
-        delay(15); // Brief pause before recovery
-        if(currentTurn != 's'){
-            takeTurn(currentTurn);
-            searchForLine(2000);
-        }else{
-            takeTurn('l');
-            searchForLine(2000);
-        }
+        currentState = TURNING;
+        stateStartTime = millis();
+        turnAttempts++;
+        updateTurnSpeed();
     }
 
-    // Calculate PID values
+    // State machine
+    switch(currentState) {
+        case FOLLOWING:
+            handleFollowing();
+            break;
+            
+        case TURNING:
+            handleTurning();
+            break;
+            
+        case SEARCHING_LINE:
+            handleSearchingLine();
+            break;
+            
+        case SEARCHING_LEFT_LINE:
+            handleSearchingLeftLine();
+            break;
+            
+        case STOPPED:
+            return;
+    }
+}
+
+void FollowLineFast::handleFollowing() {
+    // PID calculations
     sensor.get_position();
     error = config.refPosition - sensor.avg;
     PID = (pidSmoothingFactor * PID) + 
          ((1 - pidSmoothingFactor) * (error * config.kp + config.kd * (error - lastError)));
     lastError = error;
 
-    // Calculate motor speeds
+    // Motor control
     int16_t lm_speed = config.baseSpeed - PID;
     int16_t rm_speed = config.baseSpeed + PID;
-
-    // Constrain speeds to safe limits
     lm_speed = constrain(lm_speed, -config.maxSpeed, config.maxSpeed);
     rm_speed = constrain(rm_speed, -config.maxSpeed, config.maxSpeed);
-
-    // Apply motor speeds
     leftMotor.run(lm_speed);
     rightMotor.run(rm_speed);
 
+    // Turn detection
+    bool rightTurn = (sensor.binaryValue[9] || sensor.binaryValue[10]) && 
+                    !(sensor.binaryValue[0] || sensor.binaryValue[1]);
+    bool leftTurn = (sensor.binaryValue[0] || sensor.binaryValue[1]) && 
+                   !(sensor.binaryValue[9] || sensor.binaryValue[10]);
+    bool intersection = (sensor.binaryValue[9] || sensor.binaryValue[10]) && 
+                       (sensor.binaryValue[0] || sensor.binaryValue[1]) && 
+                       (sensor.binaryValue[4] || sensor.binaryValue[5] || sensor.binaryValue[6]);
 
-    bool rightTurn = (sensor.binaryValue[9] == 1 || sensor.binaryValue[10] == 1) && (sensor.binaryValue[0] == 0 || sensor.binaryValue[1] == 0);
-    bool leftTurn = (sensor.binaryValue[0] == 1 || sensor.binaryValue[1] == 1) && (sensor.binaryValue[9] == 0 || sensor.binaryValue[10] == 0);
-    bool intersection = ((sensor.binaryValue[9] == 1 || sensor.binaryValue[10] == 1) && (sensor.binaryValue[0] == 1 || sensor.binaryValue[1] == 1) && (sensor.binaryValue[4] == 1 || sensor.binaryValue[5] == 1 || sensor.binaryValue[6] == 1));
-    // Update turn direction based on error
-    if(rightTurn) currentTurn = 'r';
-    else if(leftTurn) currentTurn = 'l';
-
-    if(intersection){
-        delay(150);
-        takeTurn('l');
-        searchForLeftLine(2000);
+    if(intersection) {
+        currentState = SEARCHING_LEFT_LINE;
+        stateStartTime = millis();
+    } else if(rightTurn) {
+        currentTurn = 'r';
+    } else if(leftTurn) {
+        currentTurn = 'l';
     }
 }
 
-void FollowLineFast::takeTurn(char currentTurn) {
-    if (currentTurn == 'r') {
+void FollowLineFast::handleTurning() {
+    if(millis() - stateStartTime < 15) return; // Initial delay
+    
+    takeTurn(currentTurn);
+    currentState = SEARCHING_LINE;
+    stateStartTime = millis();
+}
+
+void FollowLineFast::handleSearchingLine() {
+    takeTurn(currentTurn);
+    sensor.get_position();
+    
+    if(sensor.avg > 2 && sensor.avg < 10) {
+        currentState = FOLLOWING;
+        turnAttempts = 0;
+        return;
+    }
+    
+    if(millis() - stateStartTime > 2000) {
+        currentState = FOLLOWING;
+        turnAttempts = 0;
+    }
+}
+
+void FollowLineFast::handleSearchingLeftLine() {
+    takeTurn('l');
+    sensor.read();
+    
+    if(sensor.binaryValue[0] || sensor.binaryValue[1]) {
+        currentState = FOLLOWING;
+        return;
+    }
+    
+    if(millis() - stateStartTime > 2000) {
+        currentState = FOLLOWING;
+    }
+}
+
+void FollowLineFast::takeTurn(char direction) {
+    if(direction == 'r') {
         leftMotor.run(turnSpeed);
         rightMotor.run(-turnSpeed * turnBias);
-    } else if (currentTurn == 'l') {
+    } else if(direction == 'l') {
         leftMotor.run(-turnSpeed * turnBias);
         rightMotor.run(turnSpeed);
     }
 }
 
-bool FollowLineFast::searchForLine(uint32_t timeout) {
-    uint32_t startTime = millis();
-    while ((millis() - startTime) < timeout) {
-        sensor.get_position();
-        if (sensor.avg > 2 && sensor.avg < 10) {
-            currentTurn = 's';
-            return true;
-        }
-    }
-    return false;
+void FollowLineFast::updateTurnSpeed() {
+    turnSpeed = initialTurnSpeed - (turnAttempts * speedStep);
+    if(turnSpeed < minTurnSpeed) turnSpeed = minTurnSpeed;
 }
 
-bool FollowLineFast::searchForLeftLine(uint32_t timeout) {
-    uint32_t startTime = millis();
-    while ((millis() - startTime) < timeout) {
-        sensor.read();
-        if (sensor.binaryValue[0] == 1 || sensor.binaryValue[1] == 1) {
-            currentTurn = 's';
-            return true;
-        }
+void FollowLineFast::nonBlockingDelay(uint32_t delayTime) {
+    uint32_t start = millis();
+    while(millis() - start < delayTime) {
+        // Allow for periodic yield to prevent watchdog issues
+        if((millis() - start) % 10 == 0) delay(1);
     }
-    return false;
 }
