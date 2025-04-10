@@ -38,11 +38,8 @@ class FollowLineFast {
         void takeTurn(char direction);
         void updateTurnSpeed();
         bool isApproximatelyEqual(float a, float b) const;
-        bool searchForLine(uint32_t timeout);
-        bool searchForLeftLine(uint32_t timeout);
         void nonBlockingDelay(uint32_t delayTime);
     
-        // 👇 Add these missing declarations
         void handleFollowing();
         void handleTurning();
         void handleSearchingLine();

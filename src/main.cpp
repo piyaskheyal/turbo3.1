@@ -66,6 +66,12 @@ void followLineEnter();
 void followLineLoop();
 void followLineExit();
 
+// Sensro Calibration menu button
+void calibrateSensorActn();
+void calibrateSensorLoop();
+void calibrateSensorEnter(); // Optional
+void calibrateSensorExit(); // Optional
+
 /*------------------------------------------------------------------------------------------*/
 
 /*
@@ -89,6 +95,7 @@ GEMItem kiItem("Ki  :", lineFollower.config.ki, kiSpinner);
 
 // Button creation
 GEMItem followLinebtn("Follow Line", followLineActn);
+GEMItem sensorCalibrationbtn("Calibrate Sensor", calibrateSensorActn);
 
 // Page creation
 GEMPage menuPageMain("Turbo 3.o"); // Main page
@@ -106,10 +113,6 @@ void setup() {
 
     // Initialize sensor array
     lineSensor.begin(MUX_PINS[0], MUX_PINS[1], MUX_PINS[2], MUX_PINS[3], SENSOR_ANALOG_PIN);
-    
-    Serial.println("Calibrating sensors...");
-    lineSensor.calibrate(2000);  // 2-second calibration
-    Serial.println("Calibration complete!\n");
 
     // Initialize motor driver
     pinMode(STDBY_PIN, OUTPUT);
@@ -156,6 +159,7 @@ void loop() {
 
 void setupMenu(){
     menuPageMain.addMenuItem(pidPageItem);
+    menuPageMain.addMenuItem(sensorCalibrationbtn);
     menuPageMain.addMenuItem(followLinebtn);
 
     pidAdjustPage.addMenuItem(kpItem);
@@ -210,4 +214,45 @@ void followLineExit(){
     menu.drawMenu();
     menu.clearContext();
     Serial.println("Exiting from following line");
+}
+
+
+/*
+==============================================================================================
+||                               Sensor Calibration Button                                  ||
+==============================================================================================
+*/
+
+void calibrateSensorActn(){
+    // Declaration of context functions
+    menu.context.loop = calibrateSensorLoop;
+    menu.context.enter = calibrateSensorEnter; // Optional
+    menu.context.exit = calibrateSensorExit; // Optional
+
+    // Call of context functions
+    menu.context.enter();
+    menu.context.allowExit = false; // manual exit
+}
+
+void calibrateSensorEnter(){
+    u8g2.clearDisplay();
+    u8g2.clearBuffer();     // Clear the display buffer
+    // u8g2.setFont(u8g2_font_micro_mr);
+    u8g2.drawStr(0, 24, "Calibrating Sensor");
+    u8g2.sendBuffer();      // Update the display
+    delay(500);
+}
+
+void calibrateSensorLoop() {
+    Serial.println("Calibrating sensors...");
+    lineSensor.calibrate(2000);  // 2-second calibration
+    Serial.println("Calibration complete!\n");
+    menu.context.exit();
+}
+
+void calibrateSensorExit(){
+    menu.reInit();
+    menu.drawMenu();
+    menu.clearContext();
+    Serial.println("Exiting from Sensor Calibration");
 }
