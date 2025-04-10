@@ -98,7 +98,7 @@ GEMItem followLinebtn("Follow Line", followLineActn);
 GEMItem sensorCalibrationbtn("Calibrate Sensor", calibrateSensorActn);
 
 // Page creation
-GEMPage menuPageMain("Turbo 3.o"); // Main page
+GEMPage menuPageMain("Turbo 3.1"); // Main page
 GEMPage pidAdjustPage("Adjust PID"); // PID config page
 GEMItem pidPageItem("Adjust PID", pidAdjustPage); // link page with the item
 
