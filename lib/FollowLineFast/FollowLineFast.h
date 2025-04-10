@@ -26,6 +26,7 @@ private:
     void takeTurn(char currentTurn);
     bool isApproximatelyEqual(float a, float b) const;
     bool searchForLine(uint32_t timeout);
+    bool searchForLeftLine(uint32_t timeout);
 
     SensorArray& sensor;
     Motor& leftMotor;
