@@ -23,6 +23,21 @@ char FollowLineFast::getLastTurn() const {
 void FollowLineFast::followLinePID() {
     sensor.read();
 
+    bool allBlack = (sensor.sum == sensor.sensorpinnumber);
+    exitFlag = false;
+    if (allBlack) {
+        if (!allBlackDetected) {
+            allBlackDetected = true;
+            allBlackStartTime = millis();
+        } else if (millis() - allBlackStartTime >= stopDuration) {
+            currentState = STOPPED;
+            exitFlag = true;
+            return;
+        }
+    } else {
+        allBlackDetected = false;
+    }
+
     // Handle line loss
     if (sensor.sensorSum == 0 && currentState == FOLLOWING) {
         leftMotor.run(0);
@@ -192,4 +207,16 @@ void FollowLineFast::nonBlockingDelay(uint32_t delayTime) {
         // Allow for periodic yield to prevent watchdog issues
         if((millis() - start) % 10 == 0) delay(1);
     }
+}
+
+void FollowLineFast::reset() {
+    currentState = FOLLOWING;
+    exitFlag = false;
+    allBlackDetected = false;
+    leftCleared = false;
+    overshootDone = false;
+    PID = 0;
+    lastError = 0;
+    turnAttempts = 0;
+    updateTurnSpeed();
 }

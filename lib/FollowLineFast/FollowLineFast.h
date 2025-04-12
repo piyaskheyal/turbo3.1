@@ -24,6 +24,9 @@ class FollowLineFast {
         FollowLineFast(SensorArray& sensor, Motor& leftMotor, Motor& rightMotor, const Config& config);
         char getLastTurn() const;
         void execute();
+        void reset();
+
+        bool exitFlag = false;
     
     private:
         enum State {
@@ -39,6 +42,10 @@ class FollowLineFast {
         uint32_t overshootStartTime = 0;
         uint32_t turnStartTime = 0;
         int overshootDelay = 20;
+
+        uint32_t allBlackStartTime = 0;
+        bool allBlackDetected = false;
+        int stopDuration = 60;
 
         void followLinePID();
         void takeTurn(char direction);

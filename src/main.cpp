@@ -193,6 +193,7 @@ void followLineEnter(){
     u8g2.drawStr(0, 24, "Following Line...");
     u8g2.sendBuffer();      // Update the display
     delay(800);
+    lineFollower.reset();
 }
 
 void followLineLoop() {
@@ -201,7 +202,7 @@ void followLineLoop() {
     
     // Check for menu interaction
     byte key = u8g2.getMenuEvent();
-    if (key == GEM_KEY_CANCEL) {
+    if (key == GEM_KEY_CANCEL || lineFollower.exitFlag) {
         menu.context.exit();
     }
 }
