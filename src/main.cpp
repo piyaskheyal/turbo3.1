@@ -43,8 +43,8 @@ FollowLineFast::Config config = {
     45,   // kp
     500,  // kd
     0,    // ki
-    150,  // baseSpeed
-    175,  // maxSpeed
+    100,  // baseSpeed
+    150,  // maxSpeed
     6.0,  // refPosition
     0.6  // positionTolerance
 };
