@@ -3,6 +3,7 @@
 #include <FollowLineFast.h>
 #include <GEM_u8g2.h>
 #include <Adafruit_GFX.h>
+#include <Frames.h>
 
 /*
 ==============================================================================================
@@ -187,7 +188,8 @@ void followLineEnter(){
     u8g2.clearDisplay();
     u8g2.clearBuffer();     // Clear the display buffer
     // u8g2.setFont(u8g2_font_micro_mr);
-    u8g2.drawStr(0, 24, "FAST FOLLOWING...");
+    // u8g2.drawStr(0, 24, "FAST FOLLOWING...");
+    u8g2.drawXBMP(0, 0, CAR_LOGO_WIDTH, CAR_LOGO_HEIGHT, car_logo);
     u8g2.sendBuffer();      // Update the display
     delay(800);
     lineFollower.reset();
