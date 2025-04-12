@@ -80,8 +80,12 @@ void FollowLineFast::handleFollowing() {
     bool intersection = (sensor.binaryValue[9] || sensor.binaryValue[10]) && 
                        (sensor.binaryValue[0] || sensor.binaryValue[1]) && 
                        (sensor.binaryValue[4] || sensor.binaryValue[5] || sensor.binaryValue[6]);
+    // T-section is treated as an intersection and handled similarly
+    bool leftTSection = ((sensor.binaryValue[0] || sensor.binaryValue[1]) && 
+                    !(sensor.binaryValue[9] || sensor.binaryValue[10])) &&  
+                    (sensor.binaryValue[4] || sensor.binaryValue[5]);
 
-    if(intersection) {
+    if(intersection || leftTSection) {
         currentState = SEARCHING_LEFT_LINE;
         stateStartTime = millis();
     } else if(rightTurn) {
@@ -116,18 +120,56 @@ void FollowLineFast::handleSearchingLine() {
 }
 
 void FollowLineFast::handleSearchingLeftLine() {
-    takeTurn('l');
     sensor.read();
-    
-    if(sensor.binaryValue[0] || sensor.binaryValue[1]) {
-        currentState = FOLLOWING;
-        return;
+
+    // Step 1: Drive forward until left sensors are OFF the line
+    if (!leftCleared) {
+        if (!(sensor.binaryValue[0] || sensor.binaryValue[1])) {
+            // Left sensors are now OFF line
+            leftCleared = true;
+            overshootStartTime = millis();
+        } else {
+            // Drive forward
+            leftMotor.run(config.baseSpeed);
+            rightMotor.run(config.baseSpeed);
+            return;
+        }
     }
-    
-    if(millis() - stateStartTime > 2000) {
-        currentState = FOLLOWING;
+
+    // Step 2: Overshoot for a bit before turning
+    if (leftCleared && !overshootDone) {
+        if (millis() - overshootStartTime < overshootDelay) { // overshoot duration
+            leftMotor.run(config.baseSpeed);
+            rightMotor.run(config.baseSpeed);
+            return;
+        } else {
+            overshootDone = true;
+            turnStartTime = millis(); // Track turn start
+        }
+    }
+
+    // Step 3: Execute the turn
+    if (overshootDone) {
+        takeTurn('l');
+
+        // Check if line re-acquired
+        sensor.read();
+        if (sensor.binaryValue[0] || sensor.binaryValue[1]) {
+            currentState = FOLLOWING;
+            leftCleared = false;
+            overshootDone = false;
+            return;
+        }
+
+        // Safety timeout
+        if (millis() - stateStartTime > 2000) {
+            currentState = FOLLOWING;
+            leftCleared = false;
+            overshootDone = false;
+        }
     }
 }
+
 
 void FollowLineFast::takeTurn(char direction) {
     if(direction == 'r') {

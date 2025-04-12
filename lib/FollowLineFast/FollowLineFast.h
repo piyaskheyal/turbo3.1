@@ -34,6 +34,12 @@ class FollowLineFast {
             STOPPED
         };
     
+        bool leftCleared = false;
+        bool overshootDone = false;
+        uint32_t overshootStartTime = 0;
+        uint32_t turnStartTime = 0;
+        int overshootDelay = 20;
+
         void followLinePID();
         void takeTurn(char direction);
         void updateTurnSpeed();
