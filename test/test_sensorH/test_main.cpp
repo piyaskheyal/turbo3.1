@@ -28,5 +28,10 @@ void setup() {
 
 void loop() {
     lineSensor.read();                // Read all sensors
+    for(int i = 0; i<11; i++){
+        Serial.print(lineSensor.binaryValue[i]);
+        Serial.print("\t");
+    }
+    Serial.println();
     delay(100);                       // Delay between readings
 }
