@@ -38,14 +38,36 @@ void FollowLineFast::followLinePID() {
         allBlackDetected = false;
     }
 
-    // Handle line loss
+    // Handle line loss with overshoot
     if (sensor.sensorSum == 0 && currentState == FOLLOWING) {
+        if (!lineLossDetected) {
+            lineLossDetected = true;
+            lineLossTime = millis();
+        }
+
+        if (!overshootAfterLossDone) {
+            // Continue moving forward for a short overshoot time
+            if (millis() - lineLossTime < overshootDelay) { // overshootDelay can be reused
+                leftMotor.run(config.baseSpeed);
+                rightMotor.run(config.baseSpeed);
+                return;
+            } else {
+                overshootAfterLossDone = true;
+            }
+        }
+
+        // After overshoot, stop and turn
         leftMotor.run(0);
         rightMotor.run(0);
         currentState = TURNING;
         stateStartTime = millis();
         turnAttempts++;
         updateTurnSpeed();
+    }
+    else if (lineLossDetected) {
+        // Reset line loss state if line is seen again
+        lineLossDetected = false;
+        overshootAfterLossDone = false;
     }
 
     // State machine

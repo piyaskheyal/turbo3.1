@@ -41,7 +41,12 @@ class FollowLineFast {
         bool overshootDone = false;
         uint32_t overshootStartTime = 0;
         uint32_t turnStartTime = 0;
+
         int overshootDelay = 20;
+
+        bool lineLossDetected = false;
+        uint32_t lineLossTime = 0;
+        bool overshootAfterLossDone = false;
 
         uint32_t allBlackStartTime = 0;
         bool allBlackDetected = false;
@@ -68,7 +73,7 @@ class FollowLineFast {
         float lastError = 0;
         float PID = 0;
         char currentTurn = 's';
-        uint8_t turnSpeed = 125;
+        uint8_t turnSpeed = 100;
         int turnAttempts = 0;
     
         static constexpr int maxTurnAttempts = 3;
