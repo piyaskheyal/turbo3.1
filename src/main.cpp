@@ -144,9 +144,6 @@ void loop() {
         byte key = u8g2.getMenuEvent();
         menu.registerKeyPress(key);
     }
-    // lineFollower.execute();
-    // Serial.print("Turn: ");
-    // Serial.println(lineFollower.getLastTurn());
 }
 
 /*------------------------------------------------------------------------------------------*/
@@ -190,7 +187,7 @@ void followLineEnter(){
     u8g2.clearDisplay();
     u8g2.clearBuffer();     // Clear the display buffer
     // u8g2.setFont(u8g2_font_micro_mr);
-    u8g2.drawStr(0, 24, "Following Line...");
+    u8g2.drawStr(0, 24, "FAST FOLLOWING...");
     u8g2.sendBuffer();      // Update the display
     delay(800);
     lineFollower.reset();
