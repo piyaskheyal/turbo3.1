@@ -27,7 +27,9 @@ void setup() {
 }
 
 void loop() {
-    lineSensor.read();                // Read all sensors
+    lineSensor.get_position();                // Read all sensors
+    Serial.print("AVG: ");
+    Serial.println(lineSensor.avg);
     for(int i = 0; i<11; i++){
         Serial.print(lineSensor.binaryValue[i]);
         Serial.print("\t");

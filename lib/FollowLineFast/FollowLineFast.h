@@ -34,6 +34,7 @@ class FollowLineFast {
             TURNING,
             SEARCHING_LINE,
             SEARCHING_LEFT_LINE,
+            CENTERING,
             STOPPED
         };
     
@@ -62,6 +63,7 @@ class FollowLineFast {
         void handleTurning();
         void handleSearchingLine();
         void handleSearchingLeftLine();
+        void handleCentering();
     
         SensorArray& sensor;
         Motor& leftMotor;
@@ -75,6 +77,17 @@ class FollowLineFast {
         char currentTurn = 's';
         uint8_t turnSpeed = 100;
         int turnAttempts = 0;
+
+        float centeringTolerance = 0.6;
+        uint16_t centeringMaxSpeed = 125;
+        uint16_t centeringMinSpeed = 20;
+        int centeringKP = 50;
+        int centeringKD = 400;
+        int centeringKI = 0;
+        bool centeredPauseStarted = false;
+        unsigned long centeredPauseStartTime = 0;
+        const unsigned long centeredPauseDuration = 300; // 300ms delay before FOLLOWING
+
     
         static constexpr int maxTurnAttempts = 3;
         static constexpr float pidSmoothingFactor = 0.2f;

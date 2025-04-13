@@ -8,7 +8,13 @@ FollowLineFast::FollowLineFast(SensorArray& sensor, Motor& leftMotor, Motor& rig
       config(config) {}
 
 void FollowLineFast::execute() {
-    if(currentState == STOPPED) return;
+    if (currentState == STOPPED) return;
+
+    if (currentState == CENTERING) {
+        handleCentering();
+        return;
+    }
+
     followLinePID();
 }
 
@@ -144,8 +150,9 @@ void FollowLineFast::handleSearchingLine() {
     takeTurn(currentTurn);
     sensor.get_position();
     
-    if(sensor.avg > 2 && sensor.avg < 10) {
-        currentState = FOLLOWING;
+    if(sensor.avg > 1.5 && sensor.avg < 11) {
+        currentState = CENTERING;
+        stateStartTime = millis();
         turnAttempts = 0;
         return;
     }
@@ -192,7 +199,8 @@ void FollowLineFast::handleSearchingLeftLine() {
         // Check if line re-acquired
         sensor.read();
         if (sensor.binaryValue[0] || sensor.binaryValue[1]) {
-            currentState = FOLLOWING;
+            currentState = CENTERING;
+            stateStartTime = millis(); // Important for CENTERING timeout
             leftCleared = false;
             overshootDone = false;
             return;
@@ -204,6 +212,43 @@ void FollowLineFast::handleSearchingLeftLine() {
             leftCleared = false;
             overshootDone = false;
         }
+    }
+}
+
+void FollowLineFast::handleCentering() {
+    sensor.get_position();
+    float error = config.refPosition - sensor.avg;
+
+    float correction = centeringKP * error + centeringKD * (error - lastError);
+    lastError = error;
+
+    int speed = constrain((int)abs(correction), centeringMinSpeed, centeringMaxSpeed);
+
+    if (error > centeringTolerance) {
+        leftMotor.run(-speed);
+        rightMotor.run(speed);
+    } else if (error < -centeringTolerance) {
+        leftMotor.run(speed);
+        rightMotor.run(-speed);
+    } else {
+        leftMotor.run(0);
+        rightMotor.run(0);
+
+        if (!centeredPauseStarted) {
+            centeredPauseStarted = true;
+            centeredPauseStartTime = millis();
+        } else if (millis() - centeredPauseStartTime >= centeredPauseDuration) {
+            currentState = FOLLOWING;
+            lastError = 0;
+            centeredPauseStarted = false; // reset for future centerings
+        }
+
+        return;
+    }
+
+    // Optional: timeout to avoid infinite loop
+    if (millis() - stateStartTime > 2000) {
+        currentState = FOLLOWING;
     }
 }
 
@@ -232,7 +277,8 @@ void FollowLineFast::nonBlockingDelay(uint32_t delayTime) {
 }
 
 void FollowLineFast::reset() {
-    currentState = FOLLOWING;
+    currentState = CENTERING;
+    stateStartTime = millis();
     exitFlag = false;
     allBlackDetected = false;
     leftCleared = false;
