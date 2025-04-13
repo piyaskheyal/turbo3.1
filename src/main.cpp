@@ -38,6 +38,12 @@ SensorArray lineSensor(11);
 Motor motorL(0, 8, 5000);
 Motor motorR(1, 8, 5000);
 
+/*
+==============================================================================================
+||                               Different Speed Profiles                                   ||
+==============================================================================================
+*/
+
 // Initialization without designated initializers
 FollowLineFast::Config slowConfig = {
     60,   // kp
@@ -69,7 +75,9 @@ FollowLineFast::Config fastConfig = {
     10 // overshoot delay
 };
 
-FollowLineFast lineFollower(lineSensor, motorL, motorR, slowConfig);
+/*------------------------------------------------------------------------------------------*/
+
+FollowLineFast lineFollower(lineSensor, motorL, motorR, slowConfig); // Initialized the bot with slow config
 
 /*
 ==============================================================================================
@@ -161,17 +169,15 @@ void setup() {
     setupMenu();
     menu.drawMenu();
 
-    Serial.println("System Ready!");
+    Serial.println("System's Ready!");
 }
 
 /*------------------------------------------------------------------------------------------*/
 
 void loop() {
-
     // If menu is ready to accept button press...
     if (menu.readyForKey()) {
-        byte key = u8g2.getMenuEvent();
-        menu.registerKeyPress(key);
+        menu.registerKeyPress(u8g2.getMenuEvent());
     }
 }
 
@@ -285,6 +291,13 @@ void calibrateSensorExit(){
     menu.clearContext();
     Serial.println("Exiting from Sensor Calibration");
 }
+
+
+/*
+==============================================================================================
+||                                 Speed Profile Callback                                   ||
+==============================================================================================
+*/
 
 void speedProfile_callback(){
     switch(speedProfileLink){
