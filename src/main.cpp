@@ -129,6 +129,7 @@ void setup() {
 
     // Menu Initialization
     u8g2.begin(btnOK, U8X8_PIN_NONE, U8X8_PIN_NONE, btnUP, btnDOWN, btnCANCEL);
+    menu.hideVersion(true);
     menu.init();
     setupMenu();
     menu.drawMenu();
