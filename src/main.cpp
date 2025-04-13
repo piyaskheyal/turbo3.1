@@ -39,17 +39,37 @@ Motor motorL(0, 8, 5000);
 Motor motorR(1, 8, 5000);
 
 // Initialization without designated initializers
-FollowLineFast::Config config = {
+FollowLineFast::Config slowConfig = {
     60,   // kp
     450,  // kd
     0,    // ki
     100,  // baseSpeed
     150,  // maxSpeed
-    6.0,  // refPosition
-    0.6  // positionTolerance
+    100, // turnSpeed
+    20 // overshoot delay
 };
 
-FollowLineFast lineFollower(lineSensor, motorL, motorR, config);
+FollowLineFast::Config mediumConfig = {
+    60,   // kp
+    450,  // kd
+    0,    // ki
+    140,  // baseSpeed
+    180,  // maxSpeed
+    100, // turnSpeed
+    15 // overshoot delay
+};
+
+FollowLineFast::Config fastConfig = {
+    60,   // kp
+    450,  // kd
+    0,    // ki
+    170,  // baseSpeed
+    210,  // maxSpeed
+    100, // turnSpeed
+    10 // overshoot delay
+};
+
+FollowLineFast lineFollower(lineSensor, motorL, motorR, slowConfig);
 
 /*
 ==============================================================================================
@@ -73,6 +93,8 @@ void calibrateSensorLoop();
 void calibrateSensorEnter();
 void calibrateSensorExit();
 
+void speedProfile_callback();
+
 /*------------------------------------------------------------------------------------------*/
 
 /*
@@ -82,17 +104,17 @@ void calibrateSensorExit();
 */
 
 // PID configuration
-GEMSpinnerBoundariesInt kpBoundaries = { .step = 1, .min = 10, .max = 500 };
-GEMSpinner kpSpinner(kpBoundaries);
-GEMItem kpItem("Kp  :", lineFollower.config.kp, kpSpinner);
+// GEMSpinnerBoundariesInt kpBoundaries = { .step = 1, .min = 10, .max = 500 };
+// GEMSpinner kpSpinner(kpBoundaries);
+// GEMItem kpItem("Kp  :", lineFollower.config.kp, kpSpinner);
 
-GEMSpinnerBoundariesInt kdBoundaries = { .step = 1, .min = 450, .max = 1800 };
-GEMSpinner kdSpinner(kdBoundaries);
-GEMItem kdItem("Kd  :", lineFollower.config.kd, kdSpinner);
+// GEMSpinnerBoundariesInt kdBoundaries = { .step = 1, .min = 450, .max = 1800 };
+// GEMSpinner kdSpinner(kdBoundaries);
+// GEMItem kdItem("Kd  :", lineFollower.config.kd, kdSpinner);
 
-GEMSpinnerBoundariesInt kiBoundaries = { .step = 1, .min = 0, .max = 20 };
-GEMSpinner kiSpinner(kiBoundaries);
-GEMItem kiItem("Ki  :", lineFollower.config.ki, kiSpinner);
+// GEMSpinnerBoundariesInt kiBoundaries = { .step = 1, .min = 0, .max = 20 };
+// GEMSpinner kiSpinner(kiBoundaries);
+// GEMItem kiItem("Ki  :", lineFollower.config.ki, kiSpinner);
 
 // Button creation
 GEMItem followLinebtn("Follow Line", followLineActn);
@@ -100,8 +122,13 @@ GEMItem sensorCalibrationbtn("Calibrate Sensor", calibrateSensorActn);
 
 // Page creation
 GEMPage menuPageMain("Turbo 3.1"); // Main page
-GEMPage pidAdjustPage("Adjust PID"); // PID config page
-GEMItem pidPageItem("Adjust PID", pidAdjustPage); // link page with the item
+// GEMPage pidAdjustPage("Adjust PID"); // PID config page
+// GEMItem pidPageItem("Adjust PID", pidAdjustPage); // link page with the item
+
+int speedProfileLink = 1;
+SelectOptionInt speedProfileArray[] = {{"Slow", 1}, {"Medium", 2}, {"Fast", 3}};
+GEMSelect speedProfileSelect(sizeof(speedProfileArray)/sizeof(SelectOptionInt), speedProfileArray, GEM_LOOP);
+GEMItem speedProfileItem("Speed: ", speedProfileLink, speedProfileSelect, speedProfile_callback);
 
 // Created menu object
 GEM_u8g2 menu(u8g2);
@@ -157,14 +184,15 @@ void loop() {
 */
 
 void setupMenu(){
-    menuPageMain.addMenuItem(pidPageItem);
+    // menuPageMain.addMenuItem(pidPageItem);
+    menuPageMain.addMenuItem(speedProfileItem);
     menuPageMain.addMenuItem(sensorCalibrationbtn);
     menuPageMain.addMenuItem(followLinebtn);
 
-    pidAdjustPage.addMenuItem(kpItem);
-    pidAdjustPage.addMenuItem(kdItem);
-    pidAdjustPage.addMenuItem(kiItem);
-    pidAdjustPage.setParentMenuPage(menuPageMain);
+    // pidAdjustPage.addMenuItem(kpItem);
+    // pidAdjustPage.addMenuItem(kdItem);
+    // pidAdjustPage.addMenuItem(kiItem);
+    // pidAdjustPage.setParentMenuPage(menuPageMain);
     menu.setMenuPageCurrent(menuPageMain);
 }
 
@@ -256,4 +284,41 @@ void calibrateSensorExit(){
     menu.drawMenu();
     menu.clearContext();
     Serial.println("Exiting from Sensor Calibration");
+}
+
+void speedProfile_callback(){
+    switch(speedProfileLink){
+        case 1:
+            Serial.println("Slow is selected");
+            lineFollower.config.kp = slowConfig.kp;
+            lineFollower.config.kd = slowConfig.kd;
+            lineFollower.config.ki = slowConfig.ki;
+            lineFollower.config.baseSpeed = slowConfig.baseSpeed;
+            lineFollower.config.maxSpeed = slowConfig.maxSpeed;
+            lineFollower.config.turnSpeed = slowConfig.turnSpeed;
+            lineFollower.config.overshootDelay = slowConfig.overshootDelay;
+            break;
+
+        case 2:
+            Serial.println("Medium is selected");
+            lineFollower.config.kp = mediumConfig.kp;
+            lineFollower.config.kd = mediumConfig.kd;
+            lineFollower.config.ki = mediumConfig.ki;
+            lineFollower.config.baseSpeed = mediumConfig.baseSpeed;
+            lineFollower.config.maxSpeed = mediumConfig.maxSpeed;
+            lineFollower.config.turnSpeed = mediumConfig.turnSpeed;
+            lineFollower.config.overshootDelay = mediumConfig.overshootDelay;
+            break;
+        
+        case 3:
+            Serial.println("Fast is selected");
+            lineFollower.config.kp = fastConfig.kp;
+            lineFollower.config.kd = fastConfig.kd;
+            lineFollower.config.ki = fastConfig.ki;
+            lineFollower.config.baseSpeed = fastConfig.baseSpeed;
+            lineFollower.config.maxSpeed = fastConfig.maxSpeed;
+            lineFollower.config.turnSpeed = fastConfig.turnSpeed;
+            lineFollower.config.overshootDelay = fastConfig.overshootDelay;
+            break;
+    }
 }

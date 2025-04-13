@@ -11,12 +11,11 @@ class FollowLineFast {
             int ki;
             int baseSpeed;
             int maxSpeed;
-            float refPosition;
-            float positionTolerance = 0.5f;
-
+            uint8_t turnSpeed;
+            int overshootDelay;
             // Constructor
-        Config(int kp, int kd, int ki, int baseSpeed, int maxSpeed, float refPosition, float positionTolerance)
-        : kp(kp), kd(kd), ki(ki), baseSpeed(baseSpeed), maxSpeed(maxSpeed), refPosition(refPosition), positionTolerance(positionTolerance) {}
+        Config(int kp, int kd, int ki, int baseSpeed, int maxSpeed, uint8_t turnSpeed, int overshootDelay)
+        : kp(kp), kd(kd), ki(ki), baseSpeed(baseSpeed), maxSpeed(maxSpeed), turnSpeed(turnSpeed), overshootDelay(overshootDelay) {}
         };
     
         Config config;
@@ -37,13 +36,14 @@ class FollowLineFast {
             CENTERING,
             STOPPED
         };
+
+        float refPosition = 6;
+        float positionTolerance = 0.5f;
     
         bool leftCleared = false;
         bool overshootDone = false;
         uint32_t overshootStartTime = 0;
         uint32_t turnStartTime = 0;
-
-        int overshootDelay = 15;
 
         bool lineLossDetected = false;
         uint32_t lineLossTime = 0;
@@ -75,7 +75,6 @@ class FollowLineFast {
         float lastError = 0;
         float PID = 0;
         char currentTurn = 's';
-        uint8_t turnSpeed = 100;
         int turnAttempts = 0;
 
         // Variables of centering operation

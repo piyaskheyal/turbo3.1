@@ -19,7 +19,7 @@ void FollowLineFast::execute() {
 }
 
 bool FollowLineFast::isApproximatelyEqual(float a, float b) const {
-    return fabs(a - b) <= config.positionTolerance;
+    return fabs(a - b) <= positionTolerance;
 }
 
 char FollowLineFast::getLastTurn() const {
@@ -53,7 +53,7 @@ void FollowLineFast::followLinePID() {
 
         if (!overshootAfterLossDone) {
             // Continue moving forward for a short overshoot time
-            if (millis() - lineLossTime < overshootDelay) { // overshootDelay can be reused
+            if (millis() - lineLossTime < config.overshootDelay) { // overshootDelay can be reused
                 leftMotor.run(config.baseSpeed);
                 rightMotor.run(config.baseSpeed);
                 return;
@@ -102,7 +102,7 @@ void FollowLineFast::followLinePID() {
 void FollowLineFast::handleFollowing() {
     // PID calculations
     sensor.get_position();
-    error = config.refPosition - sensor.avg;
+    error = refPosition - sensor.avg;
     PID = (pidSmoothingFactor * PID) + 
          ((1 - pidSmoothingFactor) * (error * config.kp + config.kd * (error - lastError)));
     lastError = error;
@@ -182,7 +182,7 @@ void FollowLineFast::handleSearchingLeftLine() {
 
     // Step 2: Overshoot for a bit before turning
     if (leftCleared && !overshootDone) {
-        if (millis() - overshootStartTime < overshootDelay) { // overshoot duration
+        if (millis() - overshootStartTime < config.overshootDelay) { // overshoot duration
             leftMotor.run(config.baseSpeed);
             rightMotor.run(config.baseSpeed);
             return;
@@ -217,7 +217,7 @@ void FollowLineFast::handleSearchingLeftLine() {
 
 void FollowLineFast::handleCentering() {
     sensor.get_position();
-    float error = config.refPosition - sensor.avg;
+    float error = refPosition - sensor.avg;
 
     float correction = centeringKP * error + centeringKD * (error - lastError);
     lastError = error;
@@ -255,17 +255,17 @@ void FollowLineFast::handleCentering() {
 
 void FollowLineFast::takeTurn(char direction) {
     if(direction == 'r') {
-        leftMotor.run(turnSpeed);
-        rightMotor.run(-turnSpeed * turnBias);
+        leftMotor.run(config.turnSpeed);
+        rightMotor.run(-config.turnSpeed * turnBias);
     } else if(direction == 'l') {
-        leftMotor.run(-turnSpeed * turnBias);
-        rightMotor.run(turnSpeed);
+        leftMotor.run(-config.turnSpeed * turnBias);
+        rightMotor.run(config.turnSpeed);
     }
 }
 
 void FollowLineFast::updateTurnSpeed() {
-    turnSpeed = initialTurnSpeed - (turnAttempts * speedStep);
-    if(turnSpeed < minTurnSpeed) turnSpeed = minTurnSpeed;
+    config.turnSpeed = initialTurnSpeed - (turnAttempts * speedStep);
+    if(config.turnSpeed < minTurnSpeed) config.turnSpeed = minTurnSpeed;
 }
 
 void FollowLineFast::nonBlockingDelay(uint32_t delayTime) {
