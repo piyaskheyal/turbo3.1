@@ -40,11 +40,11 @@ Motor motorR(1, 8, 5000);
 
 // Initialization without designated initializers
 FollowLineFast::Config config = {
-    45,   // kp
-    500,  // kd
+    60,   // kp
+    450,  // kd
     0,    // ki
-    100,  // baseSpeed
-    150,  // maxSpeed
+    140,  // baseSpeed
+    180,  // maxSpeed
     6.0,  // refPosition
     0.6  // positionTolerance
 };
@@ -86,7 +86,7 @@ GEMSpinnerBoundariesInt kpBoundaries = { .step = 1, .min = 10, .max = 500 };
 GEMSpinner kpSpinner(kpBoundaries);
 GEMItem kpItem("Kp  :", lineFollower.config.kp, kpSpinner);
 
-GEMSpinnerBoundariesInt kdBoundaries = { .step = 1, .min = 900, .max = 1800 };
+GEMSpinnerBoundariesInt kdBoundaries = { .step = 1, .min = 450, .max = 1800 };
 GEMSpinner kdSpinner(kdBoundaries);
 GEMItem kdItem("Kd  :", lineFollower.config.kd, kdSpinner);
 
