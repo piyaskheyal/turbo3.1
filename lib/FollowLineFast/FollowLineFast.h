@@ -43,7 +43,7 @@ class FollowLineFast {
         uint32_t overshootStartTime = 0;
         uint32_t turnStartTime = 0;
 
-        int overshootDelay = 20;
+        int overshootDelay = 15;
 
         bool lineLossDetected = false;
         uint32_t lineLossTime = 0;
@@ -78,15 +78,16 @@ class FollowLineFast {
         uint8_t turnSpeed = 100;
         int turnAttempts = 0;
 
+        // Variables of centering operation
         float centeringTolerance = 0.6;
-        uint16_t centeringMaxSpeed = 125;
-        uint16_t centeringMinSpeed = 20;
-        int centeringKP = 50;
+        uint16_t centeringMaxSpeed = 120;
+        uint16_t centeringMinSpeed = 60;
+        int centeringKP = 45;
         int centeringKD = 400;
         int centeringKI = 0;
         bool centeredPauseStarted = false;
         unsigned long centeredPauseStartTime = 0;
-        const unsigned long centeredPauseDuration = 300; // 300ms delay before FOLLOWING
+        const unsigned long centeredPauseDuration = 100; // 300ms delay before FOLLOWING
 
     
         static constexpr int maxTurnAttempts = 3;
