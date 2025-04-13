@@ -103,6 +103,11 @@ void calibrateSensorExit();
 
 void speedProfile_callback();
 
+void checkSensorBinactn();
+void checkSensorBinLoop();
+void checkSensorBinEnter();
+void checkSensorBinExit();
+
 /*------------------------------------------------------------------------------------------*/
 
 /*
@@ -127,6 +132,7 @@ void speedProfile_callback();
 // Button creation
 GEMItem followLinebtn("Follow Line", followLineActn);
 GEMItem sensorCalibrationbtn("Calibrate Sensor", calibrateSensorActn);
+GEMItem checkSensorBinbtn("Check Sensro BIN", checkSensorBinactn);
 
 // Page creation
 GEMPage menuPageMain("Turbo 3.1"); // Main page
@@ -137,6 +143,9 @@ int speedProfileLink = 1;
 SelectOptionInt speedProfileArray[] = {{"Slow", 1}, {"Medium", 2}, {"Fast", 3}};
 GEMSelect speedProfileSelect(sizeof(speedProfileArray)/sizeof(SelectOptionInt), speedProfileArray, GEM_LOOP);
 GEMItem speedProfileItem("Speed: ", speedProfileLink, speedProfileSelect, speedProfile_callback);
+
+GEMPage diagnosisPage("Diagnosis"); // Diagnosis page that contains sensor and motor check
+GEMItem diagnosisItem("Diagnosis", diagnosisPage); // link diagnosis item to diagnosis page
 
 // Created menu object
 GEM_u8g2 menu(u8g2);
@@ -194,6 +203,10 @@ void setupMenu(){
     menuPageMain.addMenuItem(speedProfileItem);
     menuPageMain.addMenuItem(sensorCalibrationbtn);
     menuPageMain.addMenuItem(followLinebtn);
+    menuPageMain.addMenuItem(diagnosisItem);
+
+    diagnosisPage.addMenuItem(checkSensorBinbtn);
+    diagnosisPage.setParentMenuPage(menuPageMain);
 
     // pidAdjustPage.addMenuItem(kpItem);
     // pidAdjustPage.addMenuItem(kdItem);
@@ -334,4 +347,57 @@ void speedProfile_callback(){
             lineFollower.config.overshootDelay = fastConfig.overshootDelay;
             break;
     }
+}
+
+void checkSensorBinactn(){
+    // Declaration of context functions
+    menu.context.loop = checkSensorBinLoop;
+    menu.context.enter = checkSensorBinEnter; // Optional
+    menu.context.exit = checkSensorBinExit; // Optional
+
+    // Call of context functions
+    menu.context.enter();
+    menu.context.allowExit = false; // manual exit
+}
+
+void checkSensorBinEnter(){
+    u8g2.clearDisplay();
+    u8g2.clearBuffer();     // Clear the display buffer
+    // u8g2.setFont(u8g2_font_micro_mr);
+    delay(800);
+}
+
+void checkSensorBinLoop() {
+    static unsigned long lastUpdateTime = 0;
+    const unsigned long updateInterval = 100; // Update every 10 ms
+
+    // Only update if enough time has passed
+    if (millis() - lastUpdateTime >= updateInterval) {
+        lastUpdateTime = millis(); // Update timestamp
+
+        lineSensor.read();
+        u8g2.clearBuffer();
+
+        // Format binary values into a string
+        char buffer[16];
+        snprintf(buffer, sizeof(buffer), "%d%d%d%d%d%d%d%d%d%d%d",
+                 lineSensor.binaryValue[0], lineSensor.binaryValue[1], lineSensor.binaryValue[2],
+                 lineSensor.binaryValue[3], lineSensor.binaryValue[4], lineSensor.binaryValue[5],
+                 lineSensor.binaryValue[6], lineSensor.binaryValue[7], lineSensor.binaryValue[8],
+                 lineSensor.binaryValue[9], lineSensor.binaryValue[10]);
+
+        u8g2.drawStr(23, 26, buffer);
+        u8g2.sendBuffer();
+    }
+
+    if (u8g2.getMenuEvent() == GEM_KEY_CANCEL) {
+        menu.context.exit();
+    }
+}
+
+void checkSensorBinExit(){
+    menu.reInit();
+    menu.drawMenu();
+    menu.clearContext();
+    Serial.println("Exiting Check Sensor Binary");
 }
