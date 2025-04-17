@@ -364,7 +364,7 @@ void checkSensorBinEnter(){
     u8g2.clearDisplay();
     u8g2.clearBuffer();     // Clear the display buffer
     // u8g2.setFont(u8g2_font_micro_mr);
-    delay(800);
+    delay(200);
 }
 
 void checkSensorBinLoop() {
