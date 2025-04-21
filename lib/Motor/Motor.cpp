@@ -1,8 +1,8 @@
 #include "Motor.h"
 
 // Constructor definition
-Motor::Motor(uint8_t channel, uint8_t resolution, uint16_t frequency)
-: pwm_channel(channel), pwm_resolution(resolution), pwm_frequency(frequency) {
+Motor::Motor(uint8_t channel, uint8_t resolution, uint16_t frequency, float motorCalibration)
+: pwm_channel(channel), pwm_resolution(resolution), pwm_frequency(frequency), motorCalibration(motorCalibration) {
     // Nothing else needed here
 }
 

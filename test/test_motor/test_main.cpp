@@ -3,8 +3,8 @@
 
 #define stdby 27
 
-Motor motorL(0, 8, 1000);  // Use PWM channel 0
-Motor motorR(1, 8, 1000);  // Use PWM channel 1
+Motor motorL(0, 8, 1000, 1);  // Use PWM channel 0
+Motor motorR(1, 8, 1000, 0.95);  // Use PWM channel 1
 
 void setup() {
     Serial.begin(115200);
@@ -15,19 +15,7 @@ void setup() {
 }
 
 void loop() {
-    Serial.println("Test 1: Left = -150, Right = 0");
-    motorL.run(-150);
-    motorR.run(0);
-    delay(2000);
-
-    Serial.println("Test 2: Left = 0, Right = 0");
-    motorL.run(0);
-    motorR.run(0);
-    delay(2000);
-
-    Serial.println("Test 3: Left = 150, Right = 0");
-    motorL.run(150);
-    motorR.run(0);
-    delay(2000);
+    motorL.run(50);
+    motorR.run(50);
 }
 

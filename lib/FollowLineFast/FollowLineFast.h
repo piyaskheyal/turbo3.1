@@ -55,7 +55,6 @@ class FollowLineFast {
 
         void followLinePID();
         void takeTurn(char direction);
-        void updateTurnSpeed();
         bool isApproximatelyEqual(float a, float b) const;
         void nonBlockingDelay(uint32_t delayTime);
     
@@ -75,25 +74,19 @@ class FollowLineFast {
         float lastError = 0;
         float PID = 0;
         char currentTurn = 's';
-        int turnAttempts = 0;
 
         // Variables of centering operation
         float centeringTolerance = 0.6;
-        uint16_t centeringMaxSpeed = 120;
-        uint16_t centeringMinSpeed = 60;
-        int centeringKP = 45;
-        int centeringKD = 400;
+        uint16_t centeringMaxSpeed = 50;
+        uint16_t centeringMinSpeed = 20;
+        int centeringKP = 30;
+        int centeringKD = 150;
         int centeringKI = 0;
         bool centeredPauseStarted = false;
         unsigned long centeredPauseStartTime = 0;
         const unsigned long centeredPauseDuration = 100; // 300ms delay before FOLLOWING
+        float slowDownFactor = 0.5;
 
-    
-        static constexpr int maxTurnAttempts = 3;
         static constexpr float pidSmoothingFactor = 0.2f;
-        static constexpr float turnBias = 0.7f;
-        static constexpr uint8_t initialTurnSpeed = 125;
-        static constexpr uint8_t minTurnSpeed = 75;
-        static constexpr uint8_t speedStep = 15;
     };
     

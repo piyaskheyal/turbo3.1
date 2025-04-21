@@ -67,8 +67,6 @@ void FollowLineFast::followLinePID() {
         rightMotor.run(0);
         currentState = TURNING;
         stateStartTime = millis();
-        turnAttempts++;
-        updateTurnSpeed();
     }
     else if (lineLossDetected) {
         // Reset line loss state if line is seen again
@@ -153,13 +151,11 @@ void FollowLineFast::handleSearchingLine() {
     if(sensor.avg > 1.5 && sensor.avg < 11) {
         currentState = CENTERING;
         stateStartTime = millis();
-        turnAttempts = 0;
         return;
     }
     
     if(millis() - stateStartTime > 2000) {
         currentState = FOLLOWING;
-        turnAttempts = 0;
     }
 }
 
@@ -174,8 +170,8 @@ void FollowLineFast::handleSearchingLeftLine() {
             overshootStartTime = millis();
         } else {
             // Drive forward
-            leftMotor.run(config.baseSpeed);
-            rightMotor.run(config.baseSpeed);
+            leftMotor.run(config.baseSpeed*slowDownFactor);
+            rightMotor.run(config.baseSpeed*slowDownFactor);
             return;
         }
     }
@@ -183,8 +179,8 @@ void FollowLineFast::handleSearchingLeftLine() {
     // Step 2: Overshoot for a bit before turning
     if (leftCleared && !overshootDone) {
         if (millis() - overshootStartTime < config.overshootDelay) { // overshoot duration
-            leftMotor.run(config.baseSpeed);
-            rightMotor.run(config.baseSpeed);
+            leftMotor.run(config.baseSpeed*slowDownFactor);
+            rightMotor.run(config.baseSpeed*slowDownFactor);
             return;
         } else {
             overshootDone = true;
@@ -256,16 +252,11 @@ void FollowLineFast::handleCentering() {
 void FollowLineFast::takeTurn(char direction) {
     if(direction == 'r') {
         leftMotor.run(config.turnSpeed);
-        rightMotor.run(-config.turnSpeed * turnBias);
+        rightMotor.run(-config.turnSpeed);
     } else if(direction == 'l') {
-        leftMotor.run(-config.turnSpeed * turnBias);
+        leftMotor.run(-config.turnSpeed);
         rightMotor.run(config.turnSpeed);
     }
-}
-
-void FollowLineFast::updateTurnSpeed() {
-    config.turnSpeed = initialTurnSpeed - (turnAttempts * speedStep);
-    if(config.turnSpeed < minTurnSpeed) config.turnSpeed = minTurnSpeed;
 }
 
 void FollowLineFast::nonBlockingDelay(uint32_t delayTime) {
@@ -285,6 +276,4 @@ void FollowLineFast::reset() {
     overshootDone = false;
     PID = 0;
     lastError = 0;
-    turnAttempts = 0;
-    updateTurnSpeed();
 }

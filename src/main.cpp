@@ -35,8 +35,8 @@ const uint8_t SENSOR_ANALOG_PIN = 4;
 const uint8_t STDBY_PIN = 27;
 
 SensorArray lineSensor(11);
-Motor motorL(0, 8, 5000);
-Motor motorR(1, 8, 5000);
+Motor motorL(0, 8, 5000, 1);
+Motor motorR(1, 8, 5000, 0.95);
 
 /*
 ==============================================================================================
@@ -49,10 +49,10 @@ FollowLineFast::Config slowConfig = {
     60,   // kp
     450,  // kd
     0,    // ki
-    100,  // baseSpeed
-    150,  // maxSpeed
-    100, // turnSpeed
-    20 // overshoot delay
+    80,  // baseSpeed
+    125,  // maxSpeed
+    40, // turnSpeed
+    7 // overshoot delay
 };
 
 FollowLineFast::Config mediumConfig = {
