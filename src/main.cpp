@@ -1,6 +1,6 @@
 #include <SensorArray.h>
 #include <Motor.h>
-#include <FollowLineFast.h>
+#include <FollowLineLHR.h>
 #include <GEM_u8g2.h>
 #include <Adafruit_GFX.h>
 #include <Frames.h>
@@ -45,7 +45,7 @@ Motor motorR(1, 8, 5000, 0.95);
 */
 
 // Initialization without designated initializers
-FollowLineFast::Config slowConfig = {
+FollowLineLHR::Config slowConfig = {
     60,   // kp
     450,  // kd
     0,    // ki
@@ -55,7 +55,7 @@ FollowLineFast::Config slowConfig = {
     7 // overshoot delay
 };
 
-FollowLineFast::Config mediumConfig = {
+FollowLineLHR::Config mediumConfig = {
     60,   // kp
     450,  // kd
     0,    // ki
@@ -65,7 +65,7 @@ FollowLineFast::Config mediumConfig = {
     15 // overshoot delay
 };
 
-FollowLineFast::Config fastConfig = {
+FollowLineLHR::Config fastConfig = {
     60,   // kp
     450,  // kd
     0,    // ki
@@ -77,7 +77,7 @@ FollowLineFast::Config fastConfig = {
 
 /*------------------------------------------------------------------------------------------*/
 
-FollowLineFast lineFollower(lineSensor, motorL, motorR, slowConfig); // Initialized the bot with slow config
+FollowLineLHR lineFollower(lineSensor, motorL, motorR, slowConfig); // Initialized the bot with slow config
 
 /*
 ==============================================================================================

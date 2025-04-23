@@ -3,7 +3,7 @@
 #include <SensorArray.h>
 #include <Motor.h>
 
-class FollowLineFast {
+class FollowLineLHR {
     public:
         struct Config {
             int kp;
@@ -20,7 +20,7 @@ class FollowLineFast {
     
         Config config;
     
-        FollowLineFast(SensorArray& sensor, Motor& leftMotor, Motor& rightMotor, const Config& config);
+        FollowLineLHR(SensorArray& sensor, Motor& leftMotor, Motor& rightMotor, const Config& config);
         char getLastTurn() const;
         void execute();
         void reset();

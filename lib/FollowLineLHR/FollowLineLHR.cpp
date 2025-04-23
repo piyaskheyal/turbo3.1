@@ -1,13 +1,13 @@
-#include "FollowLineFast.h"
+#include "FollowLineLHR.h"
 #include <Arduino.h>
 
-FollowLineFast::FollowLineFast(SensorArray& sensor, Motor& leftMotor, Motor& rightMotor, const Config& config)
+FollowLineLHR::FollowLineLHR(SensorArray& sensor, Motor& leftMotor, Motor& rightMotor, const Config& config)
     : sensor(sensor),
       leftMotor(leftMotor),
       rightMotor(rightMotor),
       config(config) {}
 
-void FollowLineFast::execute() {
+void FollowLineLHR::execute() {
     if (currentState == STOPPED) return;
 
     if (currentState == CENTERING) {
@@ -18,15 +18,15 @@ void FollowLineFast::execute() {
     followLinePID();
 }
 
-bool FollowLineFast::isApproximatelyEqual(float a, float b) const {
+bool FollowLineLHR::isApproximatelyEqual(float a, float b) const {
     return fabs(a - b) <= positionTolerance;
 }
 
-char FollowLineFast::getLastTurn() const {
+char FollowLineLHR::getLastTurn() const {
     return currentTurn;
 }
 
-void FollowLineFast::followLinePID() {
+void FollowLineLHR::followLinePID() {
     sensor.read();
 
     bool allBlack = (sensor.sum == sensor.sensorpinnumber);
@@ -97,7 +97,7 @@ void FollowLineFast::followLinePID() {
     }
 }
 
-void FollowLineFast::handleFollowing() {
+void FollowLineLHR::handleFollowing() {
     // PID calculations
     sensor.get_position();
     error = refPosition - sensor.avg;
@@ -136,7 +136,7 @@ void FollowLineFast::handleFollowing() {
     }
 }
 
-void FollowLineFast::handleTurning() {
+void FollowLineLHR::handleTurning() {
     if(millis() - stateStartTime < 15) return; // Initial delay
     
     takeTurn(currentTurn);
@@ -144,7 +144,7 @@ void FollowLineFast::handleTurning() {
     stateStartTime = millis();
 }
 
-void FollowLineFast::handleSearchingLine() {
+void FollowLineLHR::handleSearchingLine() {
     takeTurn(currentTurn);
     sensor.get_position();
     
@@ -159,7 +159,7 @@ void FollowLineFast::handleSearchingLine() {
     }
 }
 
-void FollowLineFast::handleSearchingLeftLine() {
+void FollowLineLHR::handleSearchingLeftLine() {
     sensor.read();
 
     // Step 1: Drive forward until left sensors are OFF the line
@@ -211,7 +211,7 @@ void FollowLineFast::handleSearchingLeftLine() {
     }
 }
 
-void FollowLineFast::handleCentering() {
+void FollowLineLHR::handleCentering() {
     sensor.get_position();
     float error = refPosition - sensor.avg;
 
@@ -249,7 +249,7 @@ void FollowLineFast::handleCentering() {
 }
 
 
-void FollowLineFast::takeTurn(char direction) {
+void FollowLineLHR::takeTurn(char direction) {
     if(direction == 'r') {
         leftMotor.run(config.turnSpeed);
         rightMotor.run(-config.turnSpeed);
@@ -259,7 +259,7 @@ void FollowLineFast::takeTurn(char direction) {
     }
 }
 
-void FollowLineFast::nonBlockingDelay(uint32_t delayTime) {
+void FollowLineLHR::nonBlockingDelay(uint32_t delayTime) {
     uint32_t start = millis();
     while(millis() - start < delayTime) {
         // Allow for periodic yield to prevent watchdog issues
@@ -267,7 +267,7 @@ void FollowLineFast::nonBlockingDelay(uint32_t delayTime) {
     }
 }
 
-void FollowLineFast::reset() {
+void FollowLineLHR::reset() {
     currentState = CENTERING;
     stateStartTime = millis();
     exitFlag = false;
