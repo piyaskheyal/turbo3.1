@@ -1,6 +1,7 @@
 #include <SensorArray.h>
 #include <Motor.h>
 #include <FollowLineLHR.h>
+#include <FollowLineLHRM.h>
 #include <GEM_u8g2.h>
 #include <Adafruit_GFX.h>
 #include <Frames.h>
@@ -52,7 +53,7 @@ FollowLineLHR::Config slowConfig = {
     80,  // baseSpeed
     125,  // maxSpeed
     40, // turnSpeed
-    7 // overshoot delay
+    10 // overshoot delay
 };
 
 FollowLineLHR::Config mediumConfig = {
@@ -75,6 +76,15 @@ FollowLineLHR::Config fastConfig = {
     10 // overshoot delay
 };
 
+// FollowLineLHRM::Config slowConfig = {
+//     60,   // kp
+//     450,  // kd
+//     0,    // ki
+//     80,  // baseSpeed
+//     125,  // maxSpeed
+//     40, // turnSpeed
+//     10 // overshoot delay
+// };
 /*------------------------------------------------------------------------------------------*/
 
 FollowLineLHR lineFollower(lineSensor, motorL, motorR, slowConfig); // Initialized the bot with slow config
