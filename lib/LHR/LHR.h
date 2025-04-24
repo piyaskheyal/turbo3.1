@@ -42,7 +42,6 @@ class LHR {
         void followLinePID();
         void takeTurn(char direction);
         bool isApproximatelyEqual(float a, float b) const;
-        void nonBlockingDelay(uint32_t delayTime);
     
         void handleFollowing();
         void handleTurning();

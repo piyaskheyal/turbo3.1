@@ -261,14 +261,6 @@ void LHR::takeTurn(char direction) {
     }
 }
 
-void LHR::nonBlockingDelay(uint32_t delayTime) {
-    uint32_t start = millis();
-    while(millis() - start < delayTime) {
-        // Allow for periodic yield to prevent watchdog issues
-        if((millis() - start) % 10 == 0) delay(1);
-    }
-}
-
 void LHR::reset() {
     currentState = CENTERING;
     stateStartTime = millis();
