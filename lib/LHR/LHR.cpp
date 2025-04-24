@@ -1,58 +1,34 @@
-#include "FollowLineLHRM.h"
+#include "LHR.h"
 #include <Arduino.h>
 
-FollowLineLHRM::FollowLineLHRM(SensorArray& sensor, Motor& leftMotor, Motor& rightMotor, const Config& config)
+LHR::LHR(SensorArray& sensor, Motor& leftMotor, Motor& rightMotor, const Config& config)
     : sensor(sensor),
       leftMotor(leftMotor),
       rightMotor(rightMotor),
-      config(config) {}
+      config(config)
+{}
 
-void FollowLineLHRM::execute() {
-    sensor.read(); // <-- Moved up so we can use it for all-black check
 
-    bool allBlack = (sensor.sum == sensor.sensorpinnumber);
-    exitFlag = false;
-
-    if (allBlack) {
-        if (!allBlackDetected) {
-            allBlackDetected = true;
-            allBlackStartTime = millis();
-        } else if (millis() - allBlackStartTime >= stopDuration) {
-            currentState = STOPPED;
-            exitFlag = true;
-            return;
-        }
-    } else {
-        allBlackDetected = false;
-    }
-
-    // Don't continue if stopped
+void LHR::execute() {
     if (currentState == STOPPED) return;
-
-    // Now check other states
-    if (currentState == DETECTING_INTERSECTION) {
-        handleDetectingIntersection();
-        return;
-    }    
 
     if (currentState == CENTERING) {
         handleCentering();
         return;
     }
 
-    followLinePID(); // This still contains the main loop logic
+    followLinePID();
 }
-    
 
-bool FollowLineLHRM::isApproximatelyEqual(float a, float b) const {
+bool LHR::isApproximatelyEqual(float a, float b) const {
     return fabs(a - b) <= positionTolerance;
 }
 
-char FollowLineLHRM::getLastTurn() const {
+char LHR::getLastTurn() const {
     return currentTurn;
 }
 
-void FollowLineLHRM::followLinePID() {
+void LHR::followLinePID() {
     sensor.read();
 
     bool allBlack = (sensor.sum == sensor.sensorpinnumber);
@@ -123,7 +99,7 @@ void FollowLineLHRM::followLinePID() {
     }
 }
 
-void FollowLineLHRM::handleFollowing() {
+void LHR::handleFollowing() {
     // PID calculations
     sensor.get_position();
     error = refPosition - sensor.avg;
@@ -152,17 +128,9 @@ void FollowLineLHRM::handleFollowing() {
                     !(sensor.binaryValue[9] || sensor.binaryValue[10])) &&  
                     (sensor.binaryValue[4] || sensor.binaryValue[5]);
 
-    if(intersection) {
-        currentState = DETECTING_INTERSECTION;
-        stateStartTime = millis();
-        sidesCleared = false;
-        intersectionConfirmed = false;
-        return;
-    }
-    else if(leftTSection) {
+    if(intersection || leftTSection) {
         currentState = SEARCHING_LEFT_LINE;
         stateStartTime = millis();
-        return;
     } else if(rightTurn) {
         currentTurn = 'r';
     } else if(leftTurn) {
@@ -170,7 +138,7 @@ void FollowLineLHRM::handleFollowing() {
     }
 }
 
-void FollowLineLHRM::handleTurning() {
+void LHR::handleTurning() {
     if(millis() - stateStartTime < 15) return; // Initial delay
     
     takeTurn(currentTurn);
@@ -178,7 +146,7 @@ void FollowLineLHRM::handleTurning() {
     stateStartTime = millis();
 }
 
-void FollowLineLHRM::handleSearchingLine() {
+void LHR::handleSearchingLine() {
     takeTurn(currentTurn);
     sensor.get_position();
     
@@ -193,7 +161,7 @@ void FollowLineLHRM::handleSearchingLine() {
     }
 }
 
-void FollowLineLHRM::handleSearchingLeftLine() {
+void LHR::handleSearchingLeftLine() {
     sensor.read();
 
     // Step 1: Drive forward until left sensors are OFF the line
@@ -245,7 +213,7 @@ void FollowLineLHRM::handleSearchingLeftLine() {
     }
 }
 
-void FollowLineLHRM::handleCentering() {
+void LHR::handleCentering() {
     sensor.get_position();
     float error = refPosition - sensor.avg;
 
@@ -282,58 +250,8 @@ void FollowLineLHRM::handleCentering() {
     }
 }
 
-void FollowLineLHRM::handleDetectingIntersection() {
-    sensor.read();
 
-    bool left = sensor.binaryValue[0] || sensor.binaryValue[1];
-    bool right = sensor.binaryValue[9] || sensor.binaryValue[10];
-    bool middle = sensor.binaryValue[4] || sensor.binaryValue[5] || sensor.binaryValue[6];
-
-    if (!sidesCleared) {
-        // Move forward until left and right are no longer active
-        if (!left && !right) {
-            sidesCleared = true;
-            overshootStartTime = millis();  // <-- Start overshoot timer
-        } else {
-            leftMotor.run(config.baseSpeed * slowDownFactor);
-            rightMotor.run(config.baseSpeed * slowDownFactor);
-            return;
-        }
-    }
-
-    // Perform overshoot before checking the middle
-    if (sidesCleared && !overshootDone) {
-        if (millis() - overshootStartTime < config.overshootDelay) { // e.g. 200 ms
-            leftMotor.run(config.baseSpeed * slowDownFactor);
-            rightMotor.run(config.baseSpeed * slowDownFactor);
-            return;
-        } else {
-            overshootDone = true;
-        }
-    }
-
-    // After overshoot, check middle sensors
-    if (sidesCleared && overshootDone) {
-        if (middle) {
-            currentState = FOLLOWING;
-        } else {
-            currentState = SEARCHING_LEFT_LINE;
-        }
-        stateStartTime = millis();
-        sidesCleared = false;
-        overshootDone = false;
-    }
-
-    // Optional timeout
-    if (millis() - stateStartTime > 2000) {
-        currentState = FOLLOWING;
-        sidesCleared = false;
-        overshootDone = false;
-    }
-}
-
-
-void FollowLineLHRM::takeTurn(char direction) {
+void LHR::takeTurn(char direction) {
     if(direction == 'r') {
         leftMotor.run(config.turnSpeed);
         rightMotor.run(-config.turnSpeed);
@@ -343,7 +261,15 @@ void FollowLineLHRM::takeTurn(char direction) {
     }
 }
 
-void FollowLineLHRM::reset() {
+void LHR::nonBlockingDelay(uint32_t delayTime) {
+    uint32_t start = millis();
+    while(millis() - start < delayTime) {
+        // Allow for periodic yield to prevent watchdog issues
+        if((millis() - start) % 10 == 0) delay(1);
+    }
+}
+
+void LHR::reset() {
     currentState = CENTERING;
     stateStartTime = millis();
     exitFlag = false;

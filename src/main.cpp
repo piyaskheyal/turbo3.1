@@ -1,10 +1,11 @@
 #include <SensorArray.h>
 #include <Motor.h>
-#include <FollowLineLHR.h>
-#include <FollowLineLHRM.h>
+#include <LHR.h>
+#include <LHRM.h>
 #include <GEM_u8g2.h>
 #include <Adafruit_GFX.h>
 #include <Frames.h>
+#include <Config.h>
 
 /*
 ==============================================================================================
@@ -46,7 +47,7 @@ Motor motorR(1, 8, 5000, 0.95);
 */
 
 // Initialization without designated initializers
-FollowLineLHR::Config slowConfig = {
+Config defaultConfig = {
     60,   // kp
     450,  // kd
     0,    // ki
@@ -56,17 +57,27 @@ FollowLineLHR::Config slowConfig = {
     10 // overshoot delay
 };
 
-FollowLineLHR::Config mediumConfig = {
+Config slowConfig = {
+    60,   // kp
+    450,  // kd
+    0,    // ki
+    80,  // baseSpeed
+    125,  // maxSpeed
+    40, // turnSpeed
+    10 // overshoot delay
+};
+
+Config mediumConfig = {
     60,   // kp
     450,  // kd
     0,    // ki
     140,  // baseSpeed
     180,  // maxSpeed
-    100, // turnSpeed
+    50, // turnSpeed
     15 // overshoot delay
 };
 
-FollowLineLHR::Config fastConfig = {
+Config fastConfig = {
     60,   // kp
     450,  // kd
     0,    // ki
@@ -75,19 +86,10 @@ FollowLineLHR::Config fastConfig = {
     100, // turnSpeed
     10 // overshoot delay
 };
-
-// FollowLineLHRM::Config slowConfig = {
-//     60,   // kp
-//     450,  // kd
-//     0,    // ki
-//     80,  // baseSpeed
-//     125,  // maxSpeed
-//     40, // turnSpeed
-//     10 // overshoot delay
-// };
 /*------------------------------------------------------------------------------------------*/
 
-FollowLineLHR lineFollower(lineSensor, motorL, motorR, slowConfig); // Initialized the bot with slow config
+LHR lfrLHR(lineSensor, motorL, motorR, defaultConfig); // Initialized the bot with slow config
+LHRM lfrLHRM(lineSensor, motorL, motorR, defaultConfig);
 
 /*
 ==============================================================================================
@@ -100,10 +102,15 @@ void loop();
 void setupMenu();
 
 // Line Follower menu button
-void followLineActn();
-void followLineEnter();
-void followLineLoop();
-void followLineExit();
+void lfrLHRActn();
+void lfrLHREnter();
+void lfrLHRLoop();
+void lfrLHRExit();
+
+void lfrLHRMActn();
+void lfrLHRMEnter();
+void lfrLHRMLoop();
+void lfrLHRMExit();
 
 // Sensro Calibration menu button
 void calibrateSensorActn();
@@ -129,18 +136,19 @@ void checkSensorBinExit();
 // PID configuration
 // GEMSpinnerBoundariesInt kpBoundaries = { .step = 1, .min = 10, .max = 500 };
 // GEMSpinner kpSpinner(kpBoundaries);
-// GEMItem kpItem("Kp  :", lineFollower.config.kp, kpSpinner);
+// GEMItem kpItem("Kp  :", lfrLHR.config.kp, kpSpinner);
 
 // GEMSpinnerBoundariesInt kdBoundaries = { .step = 1, .min = 450, .max = 1800 };
 // GEMSpinner kdSpinner(kdBoundaries);
-// GEMItem kdItem("Kd  :", lineFollower.config.kd, kdSpinner);
+// GEMItem kdItem("Kd  :", lfrLHR.config.kd, kdSpinner);
 
 // GEMSpinnerBoundariesInt kiBoundaries = { .step = 1, .min = 0, .max = 20 };
 // GEMSpinner kiSpinner(kiBoundaries);
-// GEMItem kiItem("Ki  :", lineFollower.config.ki, kiSpinner);
+// GEMItem kiItem("Ki  :", lfrLHR.config.ki, kiSpinner);
 
 // Button creation
-GEMItem followLinebtn("Follow Line", followLineActn);
+GEMItem lfrLHRbtn("LHR Algo", lfrLHRActn);
+GEMItem lfrLHRMbtn("LHRM Algo", lfrLHRMActn);
 GEMItem sensorCalibrationbtn("Calibrate Sensor", calibrateSensorActn);
 GEMItem checkSensorBinbtn("Check Sensro BIN", checkSensorBinactn);
 
@@ -164,7 +172,7 @@ GEM_u8g2 menu(u8g2);
 
 void setup() {
     Serial.begin(115200);
-    delay(1000);  // Wait for serial monitor
+    delay(100);  // Wait for serial monitor
 
     // Initialize sensor array
     lineSensor.begin(MUX_PINS[0], MUX_PINS[1], MUX_PINS[2], MUX_PINS[3], SENSOR_ANALOG_PIN);
@@ -212,7 +220,8 @@ void setupMenu(){
     // menuPageMain.addMenuItem(pidPageItem);
     menuPageMain.addMenuItem(speedProfileItem);
     menuPageMain.addMenuItem(sensorCalibrationbtn);
-    menuPageMain.addMenuItem(followLinebtn);
+    menuPageMain.addMenuItem(lfrLHRbtn);
+    menuPageMain.addMenuItem(lfrLHRMbtn);
     menuPageMain.addMenuItem(diagnosisItem);
 
     diagnosisPage.addMenuItem(checkSensorBinbtn);
@@ -227,22 +236,22 @@ void setupMenu(){
 
 /*
 ==============================================================================================
-||                                  Follow Line Button                                      ||
+||                                    LHR Button                                            ||
 ==============================================================================================
 */
 
-void followLineActn(){
+void lfrLHRActn(){
     // Declaration of context functions
-    menu.context.loop = followLineLoop;
-    menu.context.enter = followLineEnter; // Optional
-    menu.context.exit = followLineExit; // Optional
+    menu.context.loop = lfrLHRLoop;
+    menu.context.enter = lfrLHREnter; // Optional
+    menu.context.exit = lfrLHRExit; // Optional
 
     // Call of context functions
     menu.context.enter();
     menu.context.allowExit = false; // manual exit
 }
 
-void followLineEnter(){
+void lfrLHREnter(){
     u8g2.clearDisplay();
     u8g2.clearBuffer();     // Clear the display buffer
     // u8g2.setFont(u8g2_font_micro_mr);
@@ -250,21 +259,21 @@ void followLineEnter(){
     u8g2.drawXBMP(0, 0, CAR_LOGO_WIDTH, CAR_LOGO_HEIGHT, formulaOne);
     u8g2.sendBuffer();      // Update the display
     delay(800);
-    lineFollower.reset();
+    lfrLHR.reset();
 }
 
-void followLineLoop() {
+void lfrLHRLoop() {
     // Run line following logic
-    lineFollower.execute();
+    lfrLHR.execute();
     
     // Check for menu interaction
     byte key = u8g2.getMenuEvent();
-    if (key == GEM_KEY_CANCEL || lineFollower.exitFlag) {
+    if (key == GEM_KEY_CANCEL || lfrLHR.exitFlag) {
         menu.context.exit();
     }
 }
 
-void followLineExit(){
+void lfrLHRExit(){
     motorL.run(0);
     motorR.run(0);
     delay(50); // for stable stopping
@@ -274,6 +283,55 @@ void followLineExit(){
     Serial.println("Exiting from following line");
 }
 
+
+/*
+==============================================================================================
+||                                      LHRM Button                                         ||
+==============================================================================================
+*/
+
+void lfrLHRMActn(){
+    // Declaration of context functions
+    menu.context.loop = lfrLHRMLoop;
+    menu.context.enter = lfrLHRMEnter; // Optional
+    menu.context.exit = lfrLHRMExit; // Optional
+
+    // Call of context functions
+    menu.context.enter();
+    menu.context.allowExit = false; // manual exit
+}
+
+void lfrLHRMEnter(){
+    u8g2.clearDisplay();
+    u8g2.clearBuffer();     // Clear the display buffer
+    // u8g2.setFont(u8g2_font_micro_mr);
+    // u8g2.drawStr(0, 24, "FAST FOLLOWING...");
+    u8g2.drawXBMP(0, 0, CAR_LOGO_WIDTH, CAR_LOGO_HEIGHT, formulaOne);
+    u8g2.sendBuffer();      // Update the display
+    delay(800);
+    lfrLHRM.reset();
+}
+
+void lfrLHRMLoop() {
+    // Run line following logic
+    lfrLHRM.execute();
+    
+    // Check for menu interaction
+    byte key = u8g2.getMenuEvent();
+    if (key == GEM_KEY_CANCEL || lfrLHRM.exitFlag) {
+        menu.context.exit();
+    }
+}
+
+void lfrLHRMExit(){
+    motorL.run(0);
+    motorR.run(0);
+    delay(50); // for stable stopping
+    menu.reInit();
+    menu.drawMenu();
+    menu.clearContext();
+    Serial.println("Exiting from following line");
+}
 
 /*
 ==============================================================================================
@@ -326,35 +384,35 @@ void speedProfile_callback(){
     switch(speedProfileLink){
         case 1:
             Serial.println("Slow is selected");
-            lineFollower.config.kp = slowConfig.kp;
-            lineFollower.config.kd = slowConfig.kd;
-            lineFollower.config.ki = slowConfig.ki;
-            lineFollower.config.baseSpeed = slowConfig.baseSpeed;
-            lineFollower.config.maxSpeed = slowConfig.maxSpeed;
-            lineFollower.config.turnSpeed = slowConfig.turnSpeed;
-            lineFollower.config.overshootDelay = slowConfig.overshootDelay;
+            defaultConfig.kp = slowConfig.kp;
+            defaultConfig.kd = slowConfig.kd;
+            defaultConfig.ki = slowConfig.ki;
+            defaultConfig.baseSpeed = slowConfig.baseSpeed;
+            defaultConfig.maxSpeed = slowConfig.maxSpeed;
+            defaultConfig.turnSpeed = slowConfig.turnSpeed;
+            defaultConfig.overshootDelay = slowConfig.overshootDelay;
             break;
 
         case 2:
             Serial.println("Medium is selected");
-            lineFollower.config.kp = mediumConfig.kp;
-            lineFollower.config.kd = mediumConfig.kd;
-            lineFollower.config.ki = mediumConfig.ki;
-            lineFollower.config.baseSpeed = mediumConfig.baseSpeed;
-            lineFollower.config.maxSpeed = mediumConfig.maxSpeed;
-            lineFollower.config.turnSpeed = mediumConfig.turnSpeed;
-            lineFollower.config.overshootDelay = mediumConfig.overshootDelay;
+            defaultConfig.kp = mediumConfig.kp;
+            defaultConfig.kd = mediumConfig.kd;
+            defaultConfig.ki = mediumConfig.ki;
+            defaultConfig.baseSpeed = mediumConfig.baseSpeed;
+            defaultConfig.maxSpeed = mediumConfig.maxSpeed;
+            defaultConfig.turnSpeed = mediumConfig.turnSpeed;
+            defaultConfig.overshootDelay = mediumConfig.overshootDelay;
             break;
         
         case 3:
             Serial.println("Fast is selected");
-            lineFollower.config.kp = fastConfig.kp;
-            lineFollower.config.kd = fastConfig.kd;
-            lineFollower.config.ki = fastConfig.ki;
-            lineFollower.config.baseSpeed = fastConfig.baseSpeed;
-            lineFollower.config.maxSpeed = fastConfig.maxSpeed;
-            lineFollower.config.turnSpeed = fastConfig.turnSpeed;
-            lineFollower.config.overshootDelay = fastConfig.overshootDelay;
+            defaultConfig.kp = fastConfig.kp;
+            defaultConfig.kd = fastConfig.kd;
+            defaultConfig.ki = fastConfig.ki;
+            defaultConfig.baseSpeed = fastConfig.baseSpeed;
+            defaultConfig.maxSpeed = fastConfig.maxSpeed;
+            defaultConfig.turnSpeed = fastConfig.turnSpeed;
+            defaultConfig.overshootDelay = fastConfig.overshootDelay;
             break;
     }
 }

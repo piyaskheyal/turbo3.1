@@ -2,25 +2,11 @@
 
 #include <SensorArray.h>
 #include <Motor.h>
+#include <Config.h>
 
-class FollowLineLHRM {
+class LHRM {
     public:
-        struct Config {
-            int kp;
-            int kd;
-            int ki;
-            int baseSpeed;
-            int maxSpeed;
-            uint8_t turnSpeed;
-            int overshootDelay;
-            // Constructor
-        Config(int kp, int kd, int ki, int baseSpeed, int maxSpeed, uint8_t turnSpeed, int overshootDelay)
-        : kp(kp), kd(kd), ki(ki), baseSpeed(baseSpeed), maxSpeed(maxSpeed), turnSpeed(turnSpeed), overshootDelay(overshootDelay) {}
-        };
-    
-        Config config;
-    
-        FollowLineLHRM(SensorArray& sensor, Motor& leftMotor, Motor& rightMotor, const Config& config);
+        LHRM(SensorArray& sensor, Motor& leftMotor, Motor& rightMotor, const Config& config);
         char getLastTurn() const;
         void execute();
         void reset();
@@ -72,6 +58,7 @@ class FollowLineLHRM {
         SensorArray& sensor;
         Motor& leftMotor;
         Motor& rightMotor;
+        const Config& config;
         
         State currentState = FOLLOWING;
         uint32_t stateStartTime = 0;
