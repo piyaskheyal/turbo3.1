@@ -2,6 +2,7 @@
 #include <Motor.h>
 #include <LHR.h>
 #include <LHRM.h>
+#include <DFS.h>
 #include <GEM_u8g2.h>
 #include <Adafruit_GFX.h>
 #include <Frames.h>
@@ -90,6 +91,7 @@ Config fastConfig = {
 
 LHR lfrLHR(lineSensor, motorL, motorR, defaultConfig); // Initialized the bot with slow config
 LHRM lfrLHRM(lineSensor, motorL, motorR, defaultConfig);
+DFS lfrDFS(lineSensor, motorL, motorR, defaultConfig);
 
 /*
 ==============================================================================================
@@ -111,6 +113,11 @@ void lfrLHRMActn();
 void lfrLHRMEnter();
 void lfrLHRMLoop();
 void lfrLHRMExit();
+
+void lfrDFSActn();
+void lfrDFSEnter();
+void lfrDFSLoop();
+void lfrDFSExit();
 
 // Sensro Calibration menu button
 void calibrateSensorActn();
@@ -149,6 +156,7 @@ void checkSensorBinExit();
 // Button creation
 GEMItem lfrLHRbtn("LHR Algo", lfrLHRActn);
 GEMItem lfrLHRMbtn("LHRM Algo", lfrLHRMActn);
+GEMItem lfrDFSbtn("DFS Algo", lfrDFSActn);
 GEMItem sensorCalibrationbtn("Calibrate Sensor", calibrateSensorActn);
 GEMItem checkSensorBinbtn("Check Sensro BIN", checkSensorBinactn);
 
@@ -222,6 +230,7 @@ void setupMenu(){
     menuPageMain.addMenuItem(sensorCalibrationbtn);
     menuPageMain.addMenuItem(lfrLHRbtn);
     menuPageMain.addMenuItem(lfrLHRMbtn);
+    menuPageMain.addMenuItem(lfrDFSbtn);
     menuPageMain.addMenuItem(diagnosisItem);
 
     diagnosisPage.addMenuItem(checkSensorBinbtn);
@@ -324,6 +333,55 @@ void lfrLHRMLoop() {
 }
 
 void lfrLHRMExit(){
+    motorL.run(0);
+    motorR.run(0);
+    delay(50); // for stable stopping
+    menu.reInit();
+    menu.drawMenu();
+    menu.clearContext();
+    Serial.println("Exiting from following line");
+}
+
+/*
+==============================================================================================
+||                                    DFS Button                                            ||
+==============================================================================================
+*/
+
+void lfrDFSActn(){
+    // Declaration of context functions
+    menu.context.loop = lfrDFSLoop;
+    menu.context.enter = lfrDFSEnter; // Optional
+    menu.context.exit = lfrDFSExit; // Optional
+
+    // Call of context functions
+    menu.context.enter();
+    menu.context.allowExit = false; // manual exit
+}
+
+void lfrDFSEnter(){
+    u8g2.clearDisplay();
+    u8g2.clearBuffer();     // Clear the display buffer
+    // u8g2.setFont(u8g2_font_micro_mr);
+    // u8g2.drawStr(0, 24, "FAST FOLLOWING...");
+    u8g2.drawXBMP(0, 0, CAR_LOGO_WIDTH, CAR_LOGO_HEIGHT, formulaOne);
+    u8g2.sendBuffer();      // Update the display
+    delay(800);
+    lfrDFS.reset();
+}
+
+void lfrDFSLoop() {
+    // Run line following logic
+    lfrDFS.execute();
+    
+    // Check for menu interaction
+    byte key = u8g2.getMenuEvent();
+    if (key == GEM_KEY_CANCEL || lfrDFS.exitFlag) {
+        menu.context.exit();
+    }
+}
+
+void lfrDFSExit(){
     motorL.run(0);
     motorR.run(0);
     delay(50); // for stable stopping
