@@ -163,6 +163,7 @@ void LHRM::handleFollowing() {
     else if(leftTSection) {
         currentState = SEARCHING_LEFT_LINE;
         stateStartTime = millis();
+        currentTurn = 'l';
         return;
     } else if(rightTurn) {
         currentTurn = 'r';

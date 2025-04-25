@@ -65,7 +65,7 @@ class LHRM {
         float error = 0;
         float lastError = 0;
         float PID = 0;
-        char currentTurn = 's';
+        char currentTurn = 'l';
 
         // Variables of centering operation
         float centeringTolerance = 0.6;
