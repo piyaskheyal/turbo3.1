@@ -3,8 +3,8 @@
 
 #define stdby 27
 
-Motor motorL(0, 8, 1000, 1);  // Use PWM channel 0
-Motor motorR(1, 8, 1000, 0.95);  // Use PWM channel 1
+Motor motorL(0, 8, 1000, 0.98);  // Use PWM channel 0
+Motor motorR(1, 8, 1000, 1);  // Use PWM channel 1
 
 void setup() {
     Serial.begin(115200);

@@ -37,8 +37,8 @@ const uint8_t SENSOR_ANALOG_PIN = 4;
 const uint8_t STDBY_PIN = 27;
 
 SensorArray lineSensor(11);
-Motor motorL(0, 8, 5000, 1);
-Motor motorR(1, 8, 5000, 0.95);
+Motor motorL(0, 8, 5000, 0.98);
+Motor motorR(1, 8, 5000, 1);
 
 /*
 ==============================================================================================
@@ -49,21 +49,21 @@ Motor motorR(1, 8, 5000, 0.95);
 // Initialization without designated initializers
 Config defaultConfig = {
     60,   // kp
-    450,  // kd
+    400,  // kd
     0,    // ki
-    80,  // baseSpeed
-    125,  // maxSpeed
-    40, // turnSpeed
+    90,  // baseSpeed
+    120,  // maxSpeed
+    60, // turnSpeed
     10 // overshoot delay
 };
 
 Config slowConfig = {
     60,   // kp
-    450,  // kd
+    400,  // kd
     0,    // ki
-    80,  // baseSpeed
-    125,  // maxSpeed
-    40, // turnSpeed
+    90,  // baseSpeed
+    120,  // maxSpeed
+    60, // turnSpeed
     10 // overshoot delay
 };
 
