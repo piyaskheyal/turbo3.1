@@ -78,13 +78,13 @@ Config mediumConfig = {
 };
 
 Config fastConfig = {
-    60,   // kp
-    450,  // kd
+    40,   // kp
+    200,  // kd
     0,    // ki
-    170,  // baseSpeed
-    210,  // maxSpeed
+    225,  // baseSpeed
+    250,  // maxSpeed
     100, // turnSpeed
-    10 // overshoot delay
+    20 // overshoot delay
 };
 /*------------------------------------------------------------------------------------------*/
 

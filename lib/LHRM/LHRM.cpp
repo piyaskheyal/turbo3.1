@@ -145,12 +145,12 @@ void LHRM::handleFollowing() {
                     !(sensor.binaryValue[0] || sensor.binaryValue[1]);
     bool leftTurn = (sensor.binaryValue[0] || sensor.binaryValue[1]) && 
                    !(sensor.binaryValue[9] || sensor.binaryValue[10]);
-    bool intersection = (sensor.binaryValue[9] || sensor.binaryValue[10]) && 
-                       (sensor.binaryValue[0] || sensor.binaryValue[1]) && 
+    bool intersection = (sensor.binaryValue[9] && sensor.binaryValue[10]) && 
+                       (sensor.binaryValue[0] && sensor.binaryValue[1]) && 
                        (sensor.binaryValue[4] || sensor.binaryValue[5] || sensor.binaryValue[6]);
     // T-section is treated as an intersection and handled similarly
-    bool leftTSection = ((sensor.binaryValue[0] || sensor.binaryValue[1]) && 
-                    !(sensor.binaryValue[9] || sensor.binaryValue[10])) &&  
+    bool leftTSection = ((sensor.binaryValue[0] && sensor.binaryValue[1] && sensor.binaryValue[2] && sensor.binaryValue[3]) && 
+                    !(sensor.binaryValue[9] && sensor.binaryValue[10])) &&  
                     (sensor.binaryValue[4] || sensor.binaryValue[5]);
 
     if(intersection) {
@@ -160,7 +160,7 @@ void LHRM::handleFollowing() {
         intersectionConfirmed = false;
         return;
     }
-    else if(leftTSection) {
+    else if(leftTSection && (sensor.sensorSum >= 5)) {
         currentState = SEARCHING_LEFT_LINE;
         stateStartTime = millis();
         currentTurn = 'l';
