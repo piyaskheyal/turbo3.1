@@ -125,14 +125,12 @@ void LHRM::followLinePID() {
 }
 
 void LHRM::handleFollowing() {
-    // PID calculations
     sensor.get_position();
     error = refPosition - sensor.avg;
     PID = (pidSmoothingFactor * PID) + 
          ((1 - pidSmoothingFactor) * (error * config.kp + config.kd * (error - lastError)));
     lastError = error;
 
-    // Motor control
     int16_t lm_speed = config.baseSpeed - PID;
     int16_t rm_speed = config.baseSpeed + PID;
     lm_speed = constrain(lm_speed, -config.maxSpeed, config.maxSpeed);
@@ -140,36 +138,44 @@ void LHRM::handleFollowing() {
     leftMotor.run(lm_speed);
     rightMotor.run(rm_speed);
 
-    // Turn detection
     bool rightTurn = (sensor.binaryValue[9] || sensor.binaryValue[10]) && 
-                    !(sensor.binaryValue[0] || sensor.binaryValue[1]);
+                 !(sensor.binaryValue[0] || sensor.binaryValue[1]);
     bool leftTurn = (sensor.binaryValue[0] || sensor.binaryValue[1]) && 
-                   !(sensor.binaryValue[9] || sensor.binaryValue[10]);
+                    !(sensor.binaryValue[9] || sensor.binaryValue[10]);
     bool intersection = (sensor.binaryValue[9] || sensor.binaryValue[10]) && 
-                       (sensor.binaryValue[0] || sensor.binaryValue[1]) && 
-                       (sensor.binaryValue[4] || sensor.binaryValue[5] || sensor.binaryValue[6]);
-    // T-section is treated as an intersection and handled similarly
-    bool leftTSection = ((sensor.binaryValue[0] || sensor.binaryValue[1]) && 
-                    !(sensor.binaryValue[9] || sensor.binaryValue[10])) &&  
-                    (sensor.binaryValue[4] || sensor.binaryValue[5]);
+                        (sensor.binaryValue[0] || sensor.binaryValue[1]) && 
+                        (sensor.binaryValue[4] || sensor.binaryValue[5] || sensor.binaryValue[6]);
 
-    if(intersection) {
+    bool leftPresence = (sensor.binaryValue[0] && sensor.binaryValue[1] && sensor.binaryValue[2] && sensor.binaryValue[3]);
+    bool middlePresence = (sensor.binaryValue[4] || sensor.binaryValue[5] || sensor.binaryValue[6]);
+    bool rightPresence = (sensor.binaryValue[9] || sensor.binaryValue[10]);
+    bool leftTSection = (leftPresence && middlePresence && !rightPresence);
+
+
+    if (intersection) {
         currentState = DETECTING_INTERSECTION;
         stateStartTime = millis();
         sidesCleared = false;
         intersectionConfirmed = false;
         return;
     }
-    else if(leftTSection) {
-        currentState = SEARCHING_LEFT_LINE;
+    else if (leftTSection/*&& sensor.sensorSum >= 6*/) {
+        Serial.println("A left T section");
+        currentState = DETECTING_INTERSECTION;
         stateStartTime = millis();
-        currentTurn = 'l';
+        sidesCleared = false;
+        intersectionConfirmed = false;
         return;
-    } else if(rightTurn) {
-        currentTurn = 'r';
-    } else if(leftTurn) {
-        currentTurn = 'l';
     }
+    else if (leftTurn) {
+        Serial.println("current turn left");
+        currentTurn = 'l';
+    } 
+    else if (rightTurn) {
+        Serial.println("current turn right");
+        currentTurn = 'r';
+    }
+    
 }
 
 void LHRM::handleTurning() {
@@ -292,20 +298,19 @@ void LHRM::handleDetectingIntersection() {
     bool middle = sensor.binaryValue[4] || sensor.binaryValue[5] || sensor.binaryValue[6];
 
     if (!sidesCleared) {
-        // Move forward until left and right are no longer active
         if (!left && !right) {
             sidesCleared = true;
-            overshootStartTime = millis();  // <-- Start overshoot timer
+            overshootStartTime = millis();
         } else {
+            // Keep moving forward
             leftMotor.run(config.baseSpeed * slowDownFactor);
             rightMotor.run(config.baseSpeed * slowDownFactor);
             return;
         }
     }
 
-    // Perform overshoot before checking the middle
     if (sidesCleared && !overshootDone) {
-        if (millis() - overshootStartTime < config.overshootDelay) { // e.g. 200 ms
+        if (millis() - overshootStartTime < config.overshootDelay) {
             leftMotor.run(config.baseSpeed * slowDownFactor);
             rightMotor.run(config.baseSpeed * slowDownFactor);
             return;
@@ -314,20 +319,29 @@ void LHRM::handleDetectingIntersection() {
         }
     }
 
-    // After overshoot, check middle sensors
     if (sidesCleared && overshootDone) {
-        if (middle) {
-            currentState = FOLLOWING;
+        // AFTER overshoot, now decide:
+        sensor.read();
+        bool leftNow = sensor.binaryValue[0] || sensor.binaryValue[1];
+        bool rightNow = sensor.binaryValue[9] || sensor.binaryValue[10];
+        bool middleNow = sensor.binaryValue[4] || sensor.binaryValue[5] || sensor.binaryValue[6];
+
+        if (middleNow) {
+            currentState = FOLLOWING; // proper intersection, go straight
+        } else if (leftNow) {
+            currentTurn = 'l';
+            currentState = SEARCHING_LINE; // left T-section: prepare to turn left
         } else {
-            currentState = SEARCHING_LEFT_LINE;
+            // Default fallback if confused
+            currentState = FOLLOWING;
         }
-        stateStartTime = millis();
+
         sidesCleared = false;
         overshootDone = false;
+        stateStartTime = millis();
     }
 
-    // Optional timeout
-    if (millis() - stateStartTime > 2000) {
+    if (millis() - stateStartTime > 2000) { // safety timeout
         currentState = FOLLOWING;
         sidesCleared = false;
         overshootDone = false;
