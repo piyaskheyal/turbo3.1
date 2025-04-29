@@ -2,6 +2,7 @@
 #include <Motor.h>
 #include <LHR.h>
 #include <LHRM.h>
+#include <FMO.h>
 #include <GEM_u8g2.h>
 #include <Adafruit_GFX.h>
 #include <Frames.h>
@@ -64,17 +65,17 @@ Config slowConfig = {
     80,  // baseSpeed
     125,  // maxSpeed
     40, // turnSpeed
-    10 // overshoot delay
+    30 // overshoot delay
 };
 
 Config mediumConfig = {
     60,   // kp
     450,  // kd
     0,    // ki
-    100,  // baseSpeed
-    150,  // maxSpeed
-    50, // turnSpeed
-    10 // overshoot delay
+    80,  // baseSpeed
+    125,  // maxSpeed
+    40, // turnSpeed
+    20 // overshoot delay
 };
 
 Config fastConfig = {
@@ -84,12 +85,13 @@ Config fastConfig = {
     230,  // baseSpeed
     250,  // maxSpeed
     150, // turnSpeed
-    20 // overshoot delay
+    15 // overshoot delay
 };
 /*------------------------------------------------------------------------------------------*/
 
 LHR lfrLHR(lineSensor, motorL, motorR, defaultConfig); // Initialized the bot with slow config
 LHRM lfrLHRM(lineSensor, motorL, motorR, defaultConfig);
+FMO fmo(lineSensor, motorL, motorR, defaultConfig);
 
 /*
 ==============================================================================================
@@ -111,6 +113,11 @@ void lfrLHRMActn();
 void lfrLHRMEnter();
 void lfrLHRMLoop();
 void lfrLHRMExit();
+
+void fmoActn();
+void fmoEnter();
+void fmoLoop();
+void fmoExit();
 
 // Sensro Calibration menu button
 void calibrateSensorActn();
@@ -149,6 +156,7 @@ void checkSensorBinExit();
 // Button creation
 GEMItem lfrLHRbtn("LHR Algo", lfrLHRActn);
 GEMItem lfrLHRMbtn("LHRM Algo", lfrLHRMActn);
+GEMItem fmobtn("FMO Algo", fmoActn);
 GEMItem sensorCalibrationbtn("Calibrate Sensor", calibrateSensorActn);
 GEMItem checkSensorBinbtn("Check Sensro BIN", checkSensorBinactn);
 
@@ -222,6 +230,7 @@ void setupMenu(){
     menuPageMain.addMenuItem(sensorCalibrationbtn);
     menuPageMain.addMenuItem(lfrLHRbtn);
     menuPageMain.addMenuItem(lfrLHRMbtn);
+    menuPageMain.addMenuItem(fmobtn);
     menuPageMain.addMenuItem(diagnosisItem);
 
     diagnosisPage.addMenuItem(checkSensorBinbtn);
@@ -324,6 +333,55 @@ void lfrLHRMLoop() {
 }
 
 void lfrLHRMExit(){
+    motorL.run(0);
+    motorR.run(0);
+    delay(50); // for stable stopping
+    menu.reInit();
+    menu.drawMenu();
+    menu.clearContext();
+    Serial.println("Exiting from following line");
+}
+
+/*
+==============================================================================================
+||                                      FMO Button                                          ||
+==============================================================================================
+*/
+
+void fmoActn(){
+    // Declaration of context functions
+    menu.context.loop = fmoLoop;
+    menu.context.enter = fmoEnter; // Optional
+    menu.context.exit = fmoExit; // Optional
+
+    // Call of context functions
+    menu.context.enter();
+    menu.context.allowExit = false; // manual exit
+}
+
+void fmoEnter(){
+    u8g2.clearDisplay();
+    u8g2.clearBuffer();     // Clear the display buffer
+    // u8g2.setFont(u8g2_font_micro_mr);
+    // u8g2.drawStr(0, 24, "FAST FOLLOWING...");
+    u8g2.drawXBMP(0, 0, CAR_LOGO_WIDTH, CAR_LOGO_HEIGHT, formulaOne);
+    u8g2.sendBuffer();      // Update the display
+    delay(800);
+    fmo.reset();
+}
+
+void fmoLoop() {
+    // Run line following logic
+    fmo.execute();
+    
+    // Check for menu interaction
+    byte key = u8g2.getMenuEvent();
+    if (key == GEM_KEY_CANCEL || fmo.exitFlag) {
+        menu.context.exit();
+    }
+}
+
+void fmoExit(){
     motorL.run(0);
     motorR.run(0);
     delay(50); // for stable stopping

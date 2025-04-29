@@ -153,18 +153,23 @@ void FMO::handleFollowing() {
                     !(sensor.binaryValue[9] && sensor.binaryValue[10])) &&  
                     (sensor.binaryValue[4] || sensor.binaryValue[5]);
 
-    if(intersection) {
-        currentState = DETECTING_INTERSECTION;
-        stateStartTime = millis();
-        sidesCleared = false;
-        intersectionConfirmed = false;
-        return;
-    }
-    else if(leftTSection && (sensor.sensorSum >= 5)) {
-        currentState = SEARCHING_LEFT_LINE;
-        stateStartTime = millis();
-        currentTurn = 'l';
-        return;
+    // Forward bias: if center sensors are detecting line, ignore side branches
+    bool forwardLine = sensor.binaryValue[4] || sensor.binaryValue[5] || sensor.binaryValue[6];
+
+    if (!forwardLine) {
+        // Only consider turns/intersections if no forward path
+        if (intersection) {
+            currentState = DETECTING_INTERSECTION;
+            stateStartTime = millis();
+            sidesCleared = false;
+            intersectionConfirmed = false;
+            return;
+        } else if (leftTSection && (sensor.sensorSum >= 5)) {
+            currentState = SEARCHING_LEFT_LINE;
+            stateStartTime = millis();
+            currentTurn = 'l';
+            return;
+        }
     } else if(rightTurn) {
         currentTurn = 'r';
     } else if(leftTurn) {
