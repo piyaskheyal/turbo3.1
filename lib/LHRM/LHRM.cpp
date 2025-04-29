@@ -148,7 +148,7 @@ void LHRM::handleFollowing() {
 
     bool leftPresence = (sensor.binaryValue[0] && sensor.binaryValue[1] && sensor.binaryValue[2] && sensor.binaryValue[3]);
     bool middlePresence = (sensor.binaryValue[4] || sensor.binaryValue[5] || sensor.binaryValue[6]);
-    bool rightPresence = (sensor.binaryValue[9] || sensor.binaryValue[10]);
+    bool rightPresence = (sensor.binaryValue[9] && sensor.binaryValue[10]);
     bool leftTSection = (leftPresence && middlePresence && !rightPresence);
 
 
@@ -162,7 +162,7 @@ void LHRM::handleFollowing() {
     else if (leftTSection/*&& sensor.sensorSum >= 6*/) {
         Serial.println("A left T section");
         currentState = SEARCHING_LEFT_LINE;
-        stateStartTime = millis();
+        // stateStartTime = millis();
         // sidesCleared = false;
         // intersectionConfirmed = false;
         return;
