@@ -161,10 +161,10 @@ void LHRM::handleFollowing() {
     }
     else if (leftTSection/*&& sensor.sensorSum >= 6*/) {
         Serial.println("A left T section");
-        currentState = DETECTING_INTERSECTION;
+        currentState = SEARCHING_LEFT_LINE;
         stateStartTime = millis();
-        sidesCleared = false;
-        intersectionConfirmed = false;
+        // sidesCleared = false;
+        // intersectionConfirmed = false;
         return;
     }
     else if (leftTurn) {
