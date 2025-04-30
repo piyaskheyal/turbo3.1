@@ -38,8 +38,8 @@ const uint8_t SENSOR_ANALOG_PIN = 4;
 const uint8_t STDBY_PIN = 27;
 
 SensorArray lineSensor(11);
-Motor motorL(0, 8, 5000, 1);
-Motor motorR(1, 8, 5000, 0.95);
+Motor motorL(0, 8, 5000, 0.98);
+Motor motorR(1, 8, 5000, 1);
 
 /*
 ==============================================================================================
@@ -79,12 +79,12 @@ Config mediumConfig = {
 };
 
 Config fastConfig = {
-    50,   // kp
+    45,   // kp
     250,  // kd
     0,    // ki
-    100,  // baseSpeed6
-    150,  // maxSpeed
-    45, // turnSpeed
+    90,  // baseSpeed6
+    130,  // maxSpeed
+    50, // turnSpeed
     5 // overshoot delay
 };
 /*------------------------------------------------------------------------------------------*/
