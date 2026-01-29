@@ -48,23 +48,23 @@ Motor motorR(1, 8, 5000, 1);
 
 // Initialization without designated initializers
 Config defaultConfig = {
-    60,   // kp
-    400,  // kd
+    50,   // kp
+    350,  // kd
     0,    // ki
-    90,  // baseSpeed
-    120,  // maxSpeed
-    60, // turnSpeed
-    10 // overshoot delay
+    70,  // baseSpeed
+    100,  // maxSpeed
+    35, // turnSpeed
+    50 // overshoot delay
 };
 
 Config slowConfig = {
-    60,   // kp
-    400,  // kd
+    50,   // kp
+    350,  // kd
     0,    // ki
-    90,  // baseSpeed
-    120,  // maxSpeed
-    60, // turnSpeed
-    10 // overshoot delay
+    70,  // baseSpeed
+    100,  // maxSpeed
+    35, // turnSpeed
+    50 // overshoot delay
 };
 
 Config mediumConfig = {
