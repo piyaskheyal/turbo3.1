@@ -70,7 +70,7 @@ void LHR::followLinePID() {
             }
         }
 
-        // Handle Y-split / Ambiguous loss: Prioritize Left if we were centered
+        // Handle Dead End (All White): Reverse/U-Turn (Prioritize Left Turn if undefined)
         if (isHistoryCentered() || currentTurn == 's') {
             currentTurn = 'l';
         }
@@ -138,8 +138,12 @@ void LHR::handleFollowing() {
     bool leftTSection = ((sensor.binaryValue[0] || sensor.binaryValue[1]) && 
                     !(sensor.binaryValue[9] || sensor.binaryValue[10])) &&  
                     (sensor.binaryValue[4] || sensor.binaryValue[5]);
+    
+    // Y-Split: Far Left AND Far Right are black. Prioritize Left (LHR).
+    bool ySplit = (sensor.binaryValue[0] || sensor.binaryValue[1]) && 
+                  (sensor.binaryValue[9] || sensor.binaryValue[10]);
 
-    if(intersection || leftTSection) {
+    if(intersection || leftTSection || ySplit) {
         currentState = SEARCHING_LEFT_LINE;
         stateStartTime = millis();
     } else if(rightTurn) {
