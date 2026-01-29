@@ -74,5 +74,15 @@ class LHR {
         float slowDownFactor = 0.5;
 
         static constexpr float pidSmoothingFactor = 0.2f;
+
+        // History Buffer for robust decision making
+        static const int HISTORY_SIZE = 30;
+        float positionHistory[HISTORY_SIZE];
+        int historyIndex = 0;
+        int historyCount = 0; // To know if buffer is full
+        
+        void updateHistory(float pos);
+        float getHistoryAverage();
+        bool isHistoryCentered();
     };
     

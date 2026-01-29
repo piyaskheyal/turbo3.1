@@ -31,6 +31,12 @@ char LHR::getLastTurn() const {
 void LHR::followLinePID() {
     sensor.read();
 
+    // Update History if line is visible
+    if (sensor.sum > 0) {
+        float currentPos = (float)sensor.sensorSum / sensor.sum;
+        updateHistory(currentPos);
+    }
+
     bool allBlack = (sensor.sum == sensor.sensorpinnumber);
     exitFlag = false;
     if (allBlack) {
@@ -62,6 +68,11 @@ void LHR::followLinePID() {
             } else {
                 overshootAfterLossDone = true;
             }
+        }
+
+        // Handle Y-split / Ambiguous loss: Prioritize Left if we were centered
+        if (isHistoryCentered() || currentTurn == 's') {
+            currentTurn = 'l';
         }
 
         // After overshoot, stop and turn
@@ -270,4 +281,30 @@ void LHR::reset() {
     overshootDone = false;
     PID = 0;
     lastError = 0;
+    
+    // Reset History
+    historyIndex = 0;
+    historyCount = 0;
+    for(int i=0; i<HISTORY_SIZE; i++) positionHistory[i] = refPosition;
 }
+
+void LHR::updateHistory(float pos) {
+    positionHistory[historyIndex] = pos;
+    historyIndex = (historyIndex + 1) % HISTORY_SIZE;
+    if (historyCount < HISTORY_SIZE) historyCount++;
+}
+
+float LHR::getHistoryAverage() {
+    if (historyCount == 0) return refPosition;
+    float sum = 0;
+    for (int i = 0; i < historyCount; i++) {
+        sum += positionHistory[i];
+    }
+    return sum / historyCount;
+}
+
+bool LHR::isHistoryCentered() {
+    float avg = getHistoryAverage();
+    return fabs(avg - refPosition) < 1.5; // Within 1.5 units of center
+}
+
