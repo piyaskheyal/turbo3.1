@@ -65,8 +65,9 @@ void LHR::followLinePID() {
         }
 
         // After overshoot, stop and turn
-        leftMotor.run(0);
-        rightMotor.run(0);
+        leftMotor.run(-60);
+        rightMotor.run(-60);
+        delay(200);
         currentState = TURNING;
         stateStartTime = millis();
     }

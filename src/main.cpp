@@ -51,9 +51,9 @@ Config defaultConfig = {
     60,   // kp
     400,  // kd
     0,    // ki
-    90,  // baseSpeed
+    100,  // baseSpeed
     120,  // maxSpeed
-    60, // turnSpeed
+    50, // turnSpeed
     10 // overshoot delay
 };
 
@@ -61,30 +61,30 @@ Config slowConfig = {
     60,   // kp
     400,  // kd
     0,    // ki
-    90,  // baseSpeed
+    100,  // baseSpeed
     120,  // maxSpeed
-    60, // turnSpeed
+    50, // turnSpeed
     10 // overshoot delay
 };
 
 Config mediumConfig = {
-    60,   // kp
+    45,   // kp
     450,  // kd
     0,    // ki
-    100,  // baseSpeed
-    150,  // maxSpeed
+    110,  // baseSpeed
+    130,  // maxSpeed
     50, // turnSpeed
-    10 // overshoot delay
+    20 // overshoot delay
 };
 
 Config fastConfig = {
     70,   // kp
     200,  // kd
     0,    // ki
-    230,  // baseSpeed
-    250,  // maxSpeed
-    150, // turnSpeed
-    20 // overshoot delay
+    120,  // baseSpeed
+    140,  // maxSpeed
+    50, // turnSpeed
+    10 // overshoot delay
 };
 /*------------------------------------------------------------------------------------------*/
 
