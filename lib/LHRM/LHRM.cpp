@@ -275,33 +275,33 @@ void LHRM::handleCentering() {
 }
 
 void LHRM::handleDetectingIntersection() {
-    // Logic: Move forward for a fixed duration (overshootDelay).
-    // If we are still seeing black on the sides, it's a large box (Finish).
-    // If sides are clear, it was just a line (Intersection/Plus).
+    // Logic: Move forward while checking if sides clear.
+    // 1. If sides become clear (White) BEFORE timeout -> It was a Plus -> Resume Following.
+    // 2. If timeout reached and sides still Black -> It's a Finish Box -> STOP.
 
-    if (millis() - stateStartTime < config.overshootDelay) {
-        leftMotor.run(config.baseSpeed * slowDownFactor);
-        rightMotor.run(config.baseSpeed * slowDownFactor);
+    // Check side sensors (Far Left and Far Right)
+    // Note: sensor.read() is called in execute() so values are fresh.
+    bool leftSideBlack = sensor.binaryValue[0] || sensor.binaryValue[1];
+    bool rightSideBlack = sensor.binaryValue[9] || sensor.binaryValue[10];
+
+    // Early Exit: If sides have cleared, we passed the intersection line.
+    if (!leftSideBlack && !rightSideBlack) {
+        currentState = FOLLOWING;
         return;
     }
 
-    // Time is up, check sensors
-    sensor.read();
-    bool left = sensor.binaryValue[0] || sensor.binaryValue[1];
-    bool right = sensor.binaryValue[9] || sensor.binaryValue[10];
-
-    if (left || right) {
-        // Still black on sides -> Finish Box
+    // Timeout Check: If delay passed and we are still here (sides still black), it's a Box.
+    if (millis() - stateStartTime >= config.overshootDelay) {
         currentState = STOPPED;
         exitFlag = true;
         leftMotor.run(0);
         rightMotor.run(0);
-    } else {
-        // Sides cleared -> Intersection (Plus) passed
-        currentState = FOLLOWING;
-        // Reset PID logic for smooth transition? 
-        // lastError = 0; // Optional, might help reduce kick
+        return;
     }
+
+    // Keep Moving: Sides are black, but time hasn't run out.
+    leftMotor.run(config.baseSpeed * slowDownFactor);
+    rightMotor.run(config.baseSpeed * slowDownFactor);
 }
 
 
