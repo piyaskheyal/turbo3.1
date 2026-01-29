@@ -9,8 +9,9 @@ LHRM::LHRM(SensorArray& sensor, Motor& leftMotor, Motor& rightMotor, const Confi
 {}
 
 void LHRM::execute() {
-    sensor.read(); // <-- Moved up so we can use it for all-black check
+    sensor.read();
 
+    // Check for "All Black" (potential Stop or Intersection start)
     bool allBlack = (sensor.sum == sensor.sensorpinnumber);
     exitFlag = false;
 
@@ -19,9 +20,13 @@ void LHRM::execute() {
             allBlackDetected = true;
             allBlackStartTime = millis();
         } else if (millis() - allBlackStartTime >= stopDuration) {
-            currentState = STOPPED;
-            exitFlag = true;
-            return;
+            // Only stop if we are NOT currently handling a complex feature
+            // (like moving through an intersection where all sensors might briefly be black)
+            if (currentState != DETECTING_INTERSECTION && currentState != SEARCHING_LEFT_LINE) {
+                currentState = STOPPED;
+                exitFlag = true;
+                return;
+            }
         }
     } else {
         allBlackDetected = false;
@@ -41,7 +46,7 @@ void LHRM::execute() {
         return;
     }
 
-    followLinePID(); // This still contains the main loop logic
+    followLinePID(); 
 }
     
 
@@ -54,22 +59,7 @@ char LHRM::getLastTurn() const {
 }
 
 void LHRM::followLinePID() {
-    sensor.read();
-
-    bool allBlack = (sensor.sum == sensor.sensorpinnumber);
-    exitFlag = false;
-    if (allBlack) {
-        if (!allBlackDetected) {
-            allBlackDetected = true;
-            allBlackStartTime = millis();
-        } else if (millis() - allBlackStartTime >= stopDuration) {
-            currentState = STOPPED;
-            exitFlag = true;
-            return;
-        }
-    } else {
-        allBlackDetected = false;
-    }
+    // Sensor read and All Black check are now handled in execute()
 
     // Handle line loss with overshoot
     if (sensor.sensorSum == 0 && currentState == FOLLOWING) {
@@ -142,16 +132,16 @@ void LHRM::handleFollowing() {
 
     // Turn detection
     bool rightTurn = (sensor.binaryValue[9] || sensor.binaryValue[10]) && 
-                    !(sensor.binaryValue[0] || sensor.binaryValue[1]);
+                     !(sensor.binaryValue[0] || sensor.binaryValue[1]);
     bool leftTurn = (sensor.binaryValue[0] || sensor.binaryValue[1]) && 
-                   !(sensor.binaryValue[9] || sensor.binaryValue[10]);
+                    !(sensor.binaryValue[9] || sensor.binaryValue[10]);
     bool intersection = (sensor.binaryValue[9] && sensor.binaryValue[10]) && 
-                       (sensor.binaryValue[0] && sensor.binaryValue[1]) && 
-                       (sensor.binaryValue[4] || sensor.binaryValue[5] || sensor.binaryValue[6]);
+                        (sensor.binaryValue[0] && sensor.binaryValue[1]) && 
+                        (sensor.binaryValue[4] || sensor.binaryValue[5] || sensor.binaryValue[6]);
     // T-section is treated as an intersection and handled similarly
     bool leftTSection = ((sensor.binaryValue[0] && sensor.binaryValue[1] && sensor.binaryValue[2] && sensor.binaryValue[3]) && 
-                    !(sensor.binaryValue[9] && sensor.binaryValue[10])) &&  
-                    (sensor.binaryValue[4] || sensor.binaryValue[5]);
+                        !(sensor.binaryValue[9] && sensor.binaryValue[10])) &&  
+                        (sensor.binaryValue[4] || sensor.binaryValue[5]);
 
     if(intersection) {
         currentState = DETECTING_INTERSECTION;
@@ -285,52 +275,32 @@ void LHRM::handleCentering() {
 }
 
 void LHRM::handleDetectingIntersection() {
-    sensor.read();
+    // Logic: Move forward for a fixed duration (overshootDelay).
+    // If we are still seeing black on the sides, it's a large box (Finish).
+    // If sides are clear, it was just a line (Intersection/Plus).
 
+    if (millis() - stateStartTime < config.overshootDelay) {
+        leftMotor.run(config.baseSpeed * slowDownFactor);
+        rightMotor.run(config.baseSpeed * slowDownFactor);
+        return;
+    }
+
+    // Time is up, check sensors
+    sensor.read();
     bool left = sensor.binaryValue[0] || sensor.binaryValue[1];
     bool right = sensor.binaryValue[9] || sensor.binaryValue[10];
-    bool middle = sensor.binaryValue[4] || sensor.binaryValue[5] || sensor.binaryValue[6];
 
-    if (!sidesCleared) {
-        // Move forward until left and right are no longer active
-        if (!left && !right) {
-            sidesCleared = true;
-            overshootStartTime = millis();  // <-- Start overshoot timer
-        } else {
-            leftMotor.run(config.baseSpeed * slowDownFactor);
-            rightMotor.run(config.baseSpeed * slowDownFactor);
-            return;
-        }
-    }
-
-    // Perform overshoot before checking the middle
-    if (sidesCleared && !overshootDone) {
-        if (millis() - overshootStartTime < config.overshootDelay) { // e.g. 200 ms
-            leftMotor.run(config.baseSpeed * slowDownFactor);
-            rightMotor.run(config.baseSpeed * slowDownFactor);
-            return;
-        } else {
-            overshootDone = true;
-        }
-    }
-
-    // After overshoot, check middle sensors
-    if (sidesCleared && overshootDone) {
-        if (middle) {
-            currentState = FOLLOWING;
-        } else {
-            currentState = SEARCHING_LEFT_LINE;
-        }
-        stateStartTime = millis();
-        sidesCleared = false;
-        overshootDone = false;
-    }
-
-    // Optional timeout
-    if (millis() - stateStartTime > 2000) {
+    if (left || right) {
+        // Still black on sides -> Finish Box
+        currentState = STOPPED;
+        exitFlag = true;
+        leftMotor.run(0);
+        rightMotor.run(0);
+    } else {
+        // Sides cleared -> Intersection (Plus) passed
         currentState = FOLLOWING;
-        sidesCleared = false;
-        overshootDone = false;
+        // Reset PID logic for smooth transition? 
+        // lastError = 0; // Optional, might help reduce kick
     }
 }
 
