@@ -48,6 +48,7 @@ Motor motorR(1, 8, 5000, 1);
 
 // Initialization without designated initializers
 Config defaultConfig = {
+    500, // probe duration
     60,   // kp
     400,  // kd
     0,    // ki
@@ -58,6 +59,7 @@ Config defaultConfig = {
 };
 
 Config slowConfig = {
+    500, // probe duration
     60,   // kp
     400,  // kd
     0,    // ki
@@ -68,6 +70,7 @@ Config slowConfig = {
 };
 
 Config mediumConfig = {
+    300, // probe duration
     45,   // kp
     450,  // kd
     0,    // ki
@@ -78,6 +81,7 @@ Config mediumConfig = {
 };
 
 Config fastConfig = {
+    300, // probe duration
     70,   // kp
     200,  // kd
     0,    // ki

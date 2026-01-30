@@ -8,7 +8,6 @@ LHR::LHR(SensorArray& sensor, Motor& leftMotor, Motor& rightMotor, const Config&
       config(config)
 {}
 
-
 void LHR::execute() {
     if (currentState == STOPPED) return;
 
@@ -33,6 +32,7 @@ void LHR::followLinePID() {
 
     bool allBlack = (sensor.sum == sensor.sensorpinnumber);
     exitFlag = false;
+
     if (allBlack) {
         if (!allBlackDetected) {
             allBlackDetected = true;
@@ -46,102 +46,145 @@ void LHR::followLinePID() {
         allBlackDetected = false;
     }
 
-    // Handle line loss with overshoot
+    // ──────────────── Line loss handling ─────────────────────────────────────
     if (sensor.sensorSum == 0 && currentState == FOLLOWING) {
+
         if (!lineLossDetected) {
             lineLossDetected = true;
             lineLossTime = millis();
+
+            // Decide based on how centered we were (not on currentTurn)
+            wasCenteredBeforeLoss = (sensor.binaryValue[4] || sensor.binaryValue[5] || sensor.binaryValue[6]);
         }
 
-        if (!overshootAfterLossDone) {
-            // Continue moving forward for a short overshoot time
-            if (millis() - lineLossTime < config.overshootDelay) { // overshootDelay can be reused
-                leftMotor.run(config.baseSpeed);
-                rightMotor.run(config.baseSpeed);
+        // Only probe if we were clearly centered (straight path, dotted or dead end)
+        if (wasCenteredBeforeLoss) {
+
+            if (millis() - lineLossTime < config.probeDuration) {
+                // Probe forward slowly
+                int probeSpeed = (int)(config.baseSpeed * probeSpeedFactor + 0.5f);
+                leftMotor.run(probeSpeed);
+                rightMotor.run(probeSpeed);
                 return;
-            } else {
-                overshootAfterLossDone = true;
+            }
+            else {
+                // Probe timeout → dead end
+                leftMotor.run(0);
+                rightMotor.run(0);
+                delay(40);
+
+                // For pure straight dead ends, default turn direction to left (LHR)
+                // But ONLY if no branch was ever seen (currentTurn still 's')
+                if (currentTurn == 's') {
+                    currentTurn = 'l';
+                }
+
+                currentState = TURNING;
+                stateStartTime = millis();
+
+                lineLossDetected = false;
+                wasCenteredBeforeLoss = false;
+                return;
             }
         }
+        // Not centered → probably during a turn → short overshoot + turn in detected direction
+        else {
+            if (!overshootAfterLossDone) {
+                if (millis() - lineLossTime < config.overshootDelay) {
+                    leftMotor.run(config.baseSpeed);
+                    rightMotor.run(config.baseSpeed);
+                    return;
+                } else {
+                    overshootAfterLossDone = true;
+                }
+            }
 
-        // After overshoot, stop and turn
-        leftMotor.run(-60);
-        rightMotor.run(-60);
-        delay(200);
-        currentState = TURNING;
-        stateStartTime = millis();
+            leftMotor.run(0);
+            rightMotor.run(0);
+            currentState = TURNING;
+            stateStartTime = millis();
+
+            lineLossDetected = false;
+            wasCenteredBeforeLoss = false;
+            return;
+        }
     }
-    else if (lineLossDetected) {
-        // Reset line loss state if line is seen again
+
+    // Line re-appeared → success (dotted line bridged or false alarm)
+    if (lineLossDetected && sensor.sensorSum > 0) {
         lineLossDetected = false;
         overshootAfterLossDone = false;
+        wasCenteredBeforeLoss = false;
     }
 
-    // State machine
-    switch(currentState) {
+    // ──────────────── Normal state machine ───────────────────────────────────
+    switch (currentState) {
         case FOLLOWING:
             handleFollowing();
             break;
-            
+
         case TURNING:
             handleTurning();
             break;
-            
+
         case SEARCHING_LINE:
             handleSearchingLine();
             break;
-            
+
         case SEARCHING_LEFT_LINE:
             handleSearchingLeftLine();
             break;
-            
+
         case STOPPED:
             return;
     }
 }
 
 void LHR::handleFollowing() {
-    // PID calculations
     sensor.get_position();
     error = refPosition - sensor.avg;
+
     PID = (pidSmoothingFactor * PID) + 
-         ((1 - pidSmoothingFactor) * (error * config.kp + config.kd * (error - lastError)));
+          ((1 - pidSmoothingFactor) * (error * config.kp + config.kd * (error - lastError)));
     lastError = error;
 
-    // Motor control
     int16_t lm_speed = config.baseSpeed - PID;
     int16_t rm_speed = config.baseSpeed + PID;
     lm_speed = constrain(lm_speed, -config.maxSpeed, config.maxSpeed);
     rm_speed = constrain(rm_speed, -config.maxSpeed, config.maxSpeed);
+
     leftMotor.run(lm_speed);
     rightMotor.run(rm_speed);
 
-    // Turn detection
-    bool rightTurn = (sensor.binaryValue[9] || sensor.binaryValue[10]) && 
-                    !(sensor.binaryValue[0] || sensor.binaryValue[1]);
-    bool leftTurn = (sensor.binaryValue[0] || sensor.binaryValue[1]) && 
-                   !(sensor.binaryValue[9] || sensor.binaryValue[10]);
-    bool intersection = (sensor.binaryValue[9] || sensor.binaryValue[10]) && 
-                       (sensor.binaryValue[0] || sensor.binaryValue[1]) && 
-                       (sensor.binaryValue[4] || sensor.binaryValue[5] || sensor.binaryValue[6]);
-    // T-section is treated as an intersection and handled similarly
-    bool leftTSection = ((sensor.binaryValue[0] || sensor.binaryValue[1]) && 
-                    !(sensor.binaryValue[9] || sensor.binaryValue[10])) &&  
-                    (sensor.binaryValue[4] || sensor.binaryValue[5]);
+    // ──────────────── Branch / intersection detection ────────────────────────
+    bool rightBranch  = (sensor.binaryValue[9]  || sensor.binaryValue[10]) &&
+                       !(sensor.binaryValue[0]  || sensor.binaryValue[1]);
 
-    if(intersection || leftTSection) {
+    bool leftBranch   = (sensor.binaryValue[0]  || sensor.binaryValue[1]) &&
+                       !(sensor.binaryValue[9]  || sensor.binaryValue[10]);
+
+    bool intersection = (sensor.binaryValue[0]  || sensor.binaryValue[1]) &&
+                        (sensor.binaryValue[9]  || sensor.binaryValue[10]) &&
+                        (sensor.binaryValue[4]  || sensor.binaryValue[5] || sensor.binaryValue[6]);
+
+    bool leftT        = leftBranch && (sensor.binaryValue[4] || sensor.binaryValue[5]);
+
+    if (intersection || leftT) {
         currentState = SEARCHING_LEFT_LINE;
         stateStartTime = millis();
-    } else if(rightTurn) {
+    }
+    else if (rightBranch) {
         currentTurn = 'r';
-    } else if(leftTurn) {
+    }
+    else if (leftBranch) {
         currentTurn = 'l';
     }
+    // Note: if no side seen, currentTurn remains previous value (important for dead-end turnaround)
 }
 
 void LHR::handleTurning() {
-    if(millis() - stateStartTime < 15) return; // Initial delay
-    
+    if (millis() - stateStartTime < 15) return;
+
     takeTurn(currentTurn);
     currentState = SEARCHING_LINE;
     stateStartTime = millis();
@@ -150,62 +193,57 @@ void LHR::handleTurning() {
 void LHR::handleSearchingLine() {
     takeTurn(currentTurn);
     sensor.get_position();
-    
-    if(sensor.avg > 1.5 && sensor.avg < 11) {
+
+    if (sensor.avg > 1.5 && sensor.avg < 11) {
         currentState = CENTERING;
         stateStartTime = millis();
         return;
     }
-    
-    if(millis() - stateStartTime > 2000) {
+
+    if (millis() - stateStartTime > 2000) {
         currentState = FOLLOWING;
     }
 }
 
+// The rest remains unchanged (handleSearchingLeftLine, handleCentering, takeTurn)
+
 void LHR::handleSearchingLeftLine() {
     sensor.read();
 
-    // Step 1: Drive forward until left sensors are OFF the line
     if (!leftCleared) {
         if (!(sensor.binaryValue[0] || sensor.binaryValue[1])) {
-            // Left sensors are now OFF line
             leftCleared = true;
             overshootStartTime = millis();
         } else {
-            // Drive forward
-            leftMotor.run(config.baseSpeed*slowDownFactor);
-            rightMotor.run(config.baseSpeed*slowDownFactor);
+            leftMotor.run(config.baseSpeed * slowDownFactor);
+            rightMotor.run(config.baseSpeed * slowDownFactor);
             return;
         }
     }
 
-    // Step 2: Overshoot for a bit before turning
     if (leftCleared && !overshootDone) {
-        if (millis() - overshootStartTime < config.overshootDelay) { // overshoot duration
-            leftMotor.run(config.baseSpeed*slowDownFactor);
-            rightMotor.run(config.baseSpeed*slowDownFactor);
+        if (millis() - overshootStartTime < config.overshootDelay) {
+            leftMotor.run(config.baseSpeed * slowDownFactor);
+            rightMotor.run(config.baseSpeed * slowDownFactor);
             return;
         } else {
             overshootDone = true;
-            turnStartTime = millis(); // Track turn start
+            turnStartTime = millis();
         }
     }
 
-    // Step 3: Execute the turn
     if (overshootDone) {
         takeTurn('l');
 
-        // Check if line re-acquired
         sensor.read();
         if (sensor.binaryValue[0] || sensor.binaryValue[1]) {
             currentState = CENTERING;
-            stateStartTime = millis(); // Important for CENTERING timeout
+            stateStartTime = millis();
             leftCleared = false;
             overshootDone = false;
             return;
         }
 
-        // Safety timeout
         if (millis() - stateStartTime > 2000) {
             currentState = FOLLOWING;
             leftCleared = false;
@@ -239,27 +277,25 @@ void LHR::handleCentering() {
         } else if (millis() - centeredPauseStartTime >= centeredPauseDuration) {
             currentState = FOLLOWING;
             lastError = 0;
-            centeredPauseStarted = false; // reset for future centerings
+            centeredPauseStarted = false;
         }
-
         return;
     }
 
-    // Optional: timeout to avoid infinite loop
     if (millis() - stateStartTime > 2000) {
         currentState = FOLLOWING;
     }
 }
 
-
 void LHR::takeTurn(char direction) {
-    if(direction == 'r') {
+    if (direction == 'r') {
         leftMotor.run(config.turnSpeed);
         rightMotor.run(-config.turnSpeed);
-    } else if(direction == 'l') {
+    } else if (direction == 'l') {
         leftMotor.run(-config.turnSpeed);
         rightMotor.run(config.turnSpeed);
     }
+    // If direction == 's' → motors already stopped or will be handled elsewhere
 }
 
 void LHR::reset() {
@@ -271,4 +307,6 @@ void LHR::reset() {
     overshootDone = false;
     PID = 0;
     lastError = 0;
+    lineLossDetected = false;
+    wasGoingStraight = false;
 }

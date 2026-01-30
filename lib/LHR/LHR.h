@@ -35,6 +35,16 @@ class LHR {
         uint32_t lineLossTime = 0;
         bool overshootAfterLossDone = false;
 
+        // ── NEW variables for dotted line / dead end handling ────────────────
+        bool wasGoingStraight = false;
+        float straightThreshold = 1.2f;           // if |lastError| < this → considered straight
+        float probeSpeedFactor = 0.75f;           // 75–80% speed during probe
+        //
+
+        // NEW - for distinguishing straight centered loss vs turn-related loss
+        bool wasCenteredBeforeLoss = false;
+        float centeredLossThreshold = 1.3f;     // tune: smaller = stricter "centered"
+
         uint32_t allBlackStartTime = 0;
         bool allBlackDetected = false;
         int stopDuration = 60;
